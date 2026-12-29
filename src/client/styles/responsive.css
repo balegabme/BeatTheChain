@@ -1,0 +1,247 @@
+/* Upright screens */
+@media (max-aspect-ratio: 1/1) {
+  h1 {
+    font-size: min(15.2vw, 13vh);
+  }
+  .clock {
+    font-size: min(32vw, 20vh);
+  }
+  .under {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .pad .under {
+    gap: 4px;
+  }
+  .under .row button {
+    padding: 0 26px;
+  }
+  #toasts a:nth-child(n + 2) {
+    display: none;
+  }
+  .result .lane {
+    height: max(210px, calc(100svh - 610px));
+  }
+  .beside .row button {
+    padding: 0 15px;
+  }
+  .beside .row .main {
+    padding: 0 22px;
+  }
+  .hero {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .beside {
+    flex: none;
+  }
+  #toasts {
+    padding: 0;
+    top: auto;
+    right: var(--edge);
+    bottom: 16px;
+  }
+  .racing #toasts {
+    top: 14px;
+    bottom: auto;
+  }
+  .keys {
+    display: none;
+  }
+  .desk,
+  .money,
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .waits {
+    height: 120px;
+  }
+  .how {
+    grid-template-columns: 1fr 1fr;
+    gap: 28px 20px;
+  }
+  .key em {
+    margin-left: 0;
+  }
+  .picks.nets {
+    display: grid;
+    grid-template-rows: repeat(3, auto);
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    grid-auto-columns: clamp(82px, 25vw, 150px);
+    gap: 0 13px;
+  }
+  .picks {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0 22px;
+    margin: 0 calc(var(--edge) * -1);
+    padding: 0 var(--edge);
+    scrollbar-width: none;
+  }
+  .picks button {
+    flex: none;
+  }
+}
+@media (max-width: 720px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 350px) {
+  .cube figcaption {
+    font-size: 13px;
+  }
+}
+@media (max-width: 600px) {
+  .bell {
+    height: 180px;
+  }
+  .cmp i {
+    grid-row: 2;
+    grid-column: 1/-1;
+    width: max(4px, 100% * var(--w));
+    height: 12px;
+  }
+  .cmp span {
+    margin: 0;
+    text-align: right;
+  }
+  .under .row:not(.starts) {
+    width: 100%;
+  }
+  .under .row:not(.starts) button {
+    flex: 1 1 auto;
+  }
+  .starts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .starts > div:has(.main),
+  .starts:has([hidden]) > div {
+    grid-column: 1/-1;
+  }
+  .starts button {
+    width: 100%;
+    padding: 0 14px;
+    font-size: 16px;
+  }
+  .starts small {
+    font-size: 13px;
+  }
+  .meters {
+    gap: 2px 20px;
+    font-size: 15px;
+  }
+  .bill .sum td {
+    font-size: 18px;
+  }
+  .wallet {
+    inset: auto 0 0;
+    width: 100%;
+    border-width: 3px 0 0;
+  }
+  body > header {
+    gap: 16px;
+  }
+  .key {
+    gap: 2px 16px;
+    font-size: 14px;
+  }
+  .cmp li {
+    gap: 5px 14px;
+    padding: 9px 0 11px;
+  }
+  .lane {
+    margin-bottom: 48px;
+  }
+  .key em {
+    display: none;
+  }
+}
+@media (min-width: 601px) and (max-width: 1150px) and (min-aspect-ratio: 1/1) {
+  .nets {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .hero .row:not(.starts) button {
+    flex: 1 1 30%;
+    padding: 0 6px;
+    font-size: 15px;
+  }
+  .hero .row .main:not(.starts button) {
+    flex: 1 1 100%;
+    font-size: 20px;
+  }
+  .runs li {
+    grid-template-columns: 1fr auto auto;
+    gap: 0 14px;
+    padding: 8px 0;
+  }
+  .runs li span:nth-of-type(1) {
+    grid-row: 2;
+    font-size: 15px;
+    color: var(--soft);
+  }
+  .runs small {
+    grid-row: 2;
+    grid-column: 2/4;
+    text-align: right;
+  }
+  .runs a {
+    padding: 4px 0;
+  }
+  .result .lane {
+    height: 170px;
+  }
+}
+@media (max-height: 620px) {
+  .beside {
+    gap: 12px;
+  }
+  .beside .row {
+    gap: 8px;
+  }
+  .beside .row button,
+  .beside .row .main {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 15px;
+  }
+  .lane {
+    min-height: 110px;
+    margin: 28px 0 64px;
+  }
+}
+@media (max-width: 1150px) {
+  .starts button,
+  .starts button.main {
+    padding: 0 22px;
+  }
+}
+@media (max-width: 600px) {
+  .starts button,
+  .starts button.main {
+    padding: 0 12px;
+  }
+}
+@media (max-width: 350px) {
+  h1 {
+    font-size: min(13vw, 13vh);
+  }
+  .starts button,
+  .starts button.main {
+    padding: 0 6px;
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

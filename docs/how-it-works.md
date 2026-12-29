@@ -22,7 +22,7 @@ The app hears about each close 0.1 to 0.6 seconds late, and some ledgers really 
 
 In ten scripted runs with 8 payments a second, 54 to 58 of about 74 payments were confirmed within the 10 seconds. When the first payment went out alone, straight away, only 1 of 91 was.
 
-`chase` in [engine.js](../src/engine.js) is the loop. [stellar.js](../src/stellar.js) and [xdr.js](../src/xdr.js) build and sign the transactions without the Stellar SDK, because the app needs about ten operations.
+`chase` in [engine.js](../src/chains/engine.js) is the loop. [transaction.js](../src/chains/stellar/transaction.js) and [xdr.js](../src/chains/stellar/xdr.js) build and sign the transactions without the Stellar SDK, because the app needs about ten operations.
 
 | Run | What goes on the ledger |
 |---|---|
@@ -33,6 +33,20 @@ In ten scripted runs with 8 payments a second, 54 to 58 of about 74 payments wer
 | NFT mint | A new asset with a supply of one |
 
 GOLD left over after a swap run is burned, which costs the faucet about 1 test XLM.
+
+## Who pays for a run
+
+Every run has its own temporary key, made in the browser. What differs is who puts coins on it.
+
+For a free run the page asks the server, which checks the limit and sends the coins from its faucet. If the gas price rises before the start, the same run can get two more payments without using up another free run. A chain whose faucet holds less than two runs is shown without a free run.
+
+With your own wallet the page asks the extension directly, without a wallet SDK. EVM wallets are found through EIP-6963 and send the payment themselves. Solana wallets (Wallet Standard) and Varial only sign, and the page sends the signed transaction to the test network, so it can't go to the wrong one.
+
+After the run the coins that are left go back to whoever paid.
+
+## The picture
+
+Marks fly in from the right, one per transaction, and stack up into blocks. On chains with 3 seconds or more between blocks the open block is a pale wall that grows brick by brick. It turns solid when the block closes, and your payments land on top in red.
 
 ## The simulated paid run
 
@@ -51,18 +65,18 @@ Keys: left and right change the chain, M is sound, Escape goes back.
 
 ## Files
 
-| File | Job |
+| Folder or file | Job |
 |---|---|
-| [engine.js](../src/engine.js) | Quotes, prepares, races and refunds. Picks the chain code below |
-| [evm.js](../src/evm.js), [stellar.js](../src/stellar.js), [svm.js](../src/svm.js) | One per kind of chain |
-| [chains.js](../src/chains.js), [actions.js](../src/actions.js) | The chains, and what can be raced on them |
-| [home-screen.js](../src/home-screen.js), [checkout.js](../src/checkout.js), [fund-screen.js](../src/fund-screen.js), [race-screen.js](../src/race-screen.js), [result-screen.js](../src/result-screen.js) | One per screen |
-| [stage.js](../src/stage.js) | The picture. State is in stage-show.js, drawing in stage-paint.js, sizes in stage-layout.js |
-| [inside.js](../src/inside.js), [block.js](../src/block.js) | The block close-up |
-| [curve.js](../src/curve.js), [compare.js](../src/compare.js) | This run against earlier ones and other chains |
-| [routes.js](../server/routes.js) | The HTTP API |
-| [faucet.js](../server/faucet.js), [limits.js](../server/limits.js) | Test coins and who may have them |
-| [results.js](../server/results.js) | Checks runs on chain and stores them |
-| [traffic.js](../server/traffic.js), [price.js](../server/price.js), [block.js](../server/block.js) | Main network traffic, live prices, single blocks |
+| [src/chains/engine.js](../src/chains/engine.js) | Quotes, prepares, races and refunds. Picks the chain code below |
+| [evm](../src/chains/evm/), [stellar](../src/chains/stellar/), [solana](../src/chains/solana/) | One folder per kind of chain |
+| [list.js](../src/chains/list.js), [actions.js](../src/chains/actions.js) | The chains, and what can be raced on them |
+| [src/client/screens](../src/client/screens/) | Start page, funding, race, result, simulated checkout |
+| [src/client/stage](../src/client/stage/) | The picture. show.js holds the state, paint.js draws, layout.js has the sizes, wall.js the slow chains |
+| [src/client/parts](../src/client/parts/) | Pieces of the result page: block close-up, curve, comparison |
+| [src/client/wallets](../src/client/wallets/) | One file per kind of wallet |
+| [src/server/routes.js](../src/server/routes.js) | The HTTP API |
+| [faucet.js](../src/server/faucet.js), [free-runs.js](../src/server/free-runs.js) | Test coins and who may have them |
+| [results.js](../src/server/results.js) | Checks runs on chain and stores them |
+| [src/server/mainnet](../src/server/mainnet/) | Main network traffic, live prices, single blocks |
 
-To add an EVM chain, add an entry to `chains.js` with `bare: true`. Once its faucet has coins, run `npm run deploy` and remove the flag.
+To add an EVM chain, add an entry to `list.js` with `bare: true`. Once its faucet has coins, run `npm run deploy` and remove the flag.

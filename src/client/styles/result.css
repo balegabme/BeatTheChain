@@ -1,0 +1,233 @@
+/* Result */
+/* The area that listens is larger than the picture, and the label reaches down to its block, so the mouse never crosses a gap. */
+.result .lane,
+.waits {
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.result .lane::before {
+  content: '';
+  position: absolute;
+  inset: -30px 0 -46px;
+}
+a.spot {
+  cursor: pointer;
+}
+.spot {
+  position: absolute;
+  bottom: 0;
+  box-sizing: content-box;
+  padding: 8px 0 26px;
+  margin-bottom: -26px;
+  background: rgba(220, 32, 21, 0.16);
+}
+.waits .spot {
+  padding: 0;
+  margin: 0;
+  background: none;
+}
+.tag {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  gap: 10px;
+  padding: 9px 13px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-decoration: none;
+}
+a.tag:hover {
+  background: var(--red);
+}
+.tag u {
+  text-underline-offset: 3px;
+}
+.tag::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -12px -18px -16px;
+}
+.tag::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--at) - 6px);
+  top: 100%;
+  border: 6px solid transparent;
+  border-top-color: var(--ink);
+  border-bottom: 0;
+}
+a.tag:hover::after {
+  border-top-color: var(--red);
+}
+@media (pointer: coarse) {
+  .spot {
+    pointer-events: none;
+  }
+  .tag {
+    padding: 13px 16px;
+  }
+}
+.result .lane {
+  flex: none;
+  margin-bottom: 80px;
+  height: max(210px, calc(100svh - 530px));
+}
+.result .hint b {
+  color: var(--ink);
+  font-weight: 500;
+}
+.result .hint {
+  padding-bottom: clamp(16px, 3vh, 32px);
+}
+.band {
+  border-top: 3px solid var(--ink);
+  padding: clamp(22px, 3.4vh, 36px) 0 clamp(32px, 5vh, 48px);
+}
+.band .small {
+  margin-top: 14px;
+}
+h2 + .meters {
+  margin-top: 16px;
+}
+.fact + p {
+  margin-top: 14px;
+}
+.fact {
+  margin-top: 26px;
+  font-size: clamp(18px, 1.5vw, 23px);
+  max-width: 34em;
+}
+.waits {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: max(150px, 19vh);
+  margin: 56px 0 14px;
+  cursor: default;
+  border-bottom: 3px solid var(--ink);
+}
+.waits i {
+  flex: 1 1 0;
+  max-width: 96px;
+  height: var(--h);
+  background: var(--red);
+  animation: up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transform-origin: 0 100%;
+}
+.waits .most {
+  background: var(--ink);
+}
+.waits i.on {
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+.waits .most.on {
+  box-shadow: inset 0 0 0 3px var(--red);
+}
+@keyframes up {
+  from {
+    transform: scaleY(0);
+  }
+}
+.money {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 48px clamp(32px, 4vw, 64px);
+  align-items: start;
+}
+.money .small {
+  margin-top: 10px;
+}
+.money .slip {
+  padding-top: 0;
+  border-top: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.cmp small {
+  margin-left: 8px;
+}
+.cmp,
+.txs {
+  list-style: none;
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+.cmp {
+  margin-top: 22px;
+}
+.cmp li {
+  display: grid;
+  grid-template-columns: 7em 1fr;
+  align-items: center;
+  gap: 14px;
+  min-height: 37px;
+  border-top: 1px solid var(--line);
+}
+.cmp i {
+  grid-column: 2;
+  grid-row: 1;
+  width: max(4px, (100% - var(--text, 190px)) * var(--w));
+  height: 14px;
+  background: var(--ink);
+  transform-origin: 0 0;
+  animation: grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+/* The white slash says that this bar goes on for longer than it is drawn. */
+.cmp .cut i {
+  position: relative;
+}
+.cmp .cut i::after {
+  content: '';
+  position: absolute;
+  inset: -1px auto -1px 66%;
+  width: 7px;
+  background: #fff;
+  transform: skewX(-20deg);
+}
+.cmp b {
+  font-weight: 500;
+}
+.cmp span {
+  grid-column: 2;
+  grid-row: 1;
+  margin-left: calc(max(4px, (100% - var(--text, 190px)) * var(--w)) + 12px);
+  white-space: nowrap;
+}
+.cmp .now b,
+.cmp .now span {
+  font-weight: 750;
+  color: var(--red);
+}
+.cmp .now i {
+  background: var(--red);
+}
+.result .band details {
+  margin-top: 24px;
+}
+.txs {
+  max-height: 320px;
+  overflow: auto;
+  margin-top: 8px;
+}
+.txs li {
+  display: grid;
+  grid-template-columns: 1fr 70px auto;
+  gap: 14px;
+  align-items: center;
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+}
+.txs a {
+  padding: 10px 0;
+}

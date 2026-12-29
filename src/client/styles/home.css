@@ -1,0 +1,242 @@
+/* Start */
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  min-height: 24px;
+}
+.key span::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 6px;
+  margin-right: 8px;
+  vertical-align: 2px;
+  background: var(--ink);
+}
+.key .you::before {
+  background: var(--red);
+}
+.key .pay::before {
+  background: #8a8a8a;
+}
+.key .you {
+  color: var(--red);
+  font-weight: 700;
+}
+.key em {
+  margin-left: auto;
+  font-style: normal;
+}
+.starts {
+  align-items: flex-start;
+}
+.starts > div:not([hidden]) {
+  display: grid;
+  gap: 7px;
+}
+.starts small {
+  text-align: center;
+}
+.starts button {
+  white-space: nowrap;
+}
+.choose {
+  padding: clamp(8px, 1.6vh, 18px) 0 clamp(8px, 2vh, 22px);
+}
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 26px;
+}
+.picks button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 500;
+  color: var(--soft);
+}
+.picks button:hover {
+  background: none;
+  color: var(--ink);
+}
+.picks [aria-pressed='true'] {
+  color: var(--ink);
+  font-weight: 750;
+  background: linear-gradient(var(--ink) 0 0) 0 calc(100% - 9px) / 100% 2px no-repeat;
+}
+.picks {
+  position: relative;
+}
+.nets {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 0 18px;
+  margin-bottom: 8px;
+}
+.picks.nets button {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  min-height: 50px;
+  line-height: 1.2;
+  border-top: 1px solid var(--line);
+}
+.nets b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.nets small {
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+.picks.nets [aria-pressed='true'] {
+  border-color: var(--ink);
+  background: linear-gradient(var(--ink) 0 0) 0 0/100% 2px no-repeat;
+}
+.nets [aria-pressed='true'] b {
+  font-weight: 800;
+}
+.nets [aria-pressed='true'] small {
+  color: var(--red);
+  font-weight: 700;
+}
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 16px;
+  font-size: 15px;
+}
+.note button {
+  min-height: 44px;
+  padding: 0 16px;
+}
+
+/* Below the start page */
+.edge {
+  margin: 0 var(--edge);
+}
+.rest {
+  margin-top: 14px;
+}
+.rest span {
+  white-space: nowrap;
+}
+.how {
+  list-style: none;
+  padding: 0;
+  margin-top: 28px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 32px;
+}
+.how li {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.how svg {
+  width: min(100%, 220px);
+  margin-bottom: 14px;
+}
+.how b {
+  font-size: 20px;
+  font-weight: 750;
+}
+.how span {
+  color: var(--soft);
+  max-width: 26em;
+}
+.runs {
+  list-style: none;
+  padding: 0;
+}
+.runs li {
+  display: grid;
+  grid-template-columns: 1.2fr 1.3fr 1fr 1fr auto;
+  gap: 14px;
+  align-items: center;
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.runs li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.runs a {
+  padding: 10px 0;
+}
+.runs .best {
+  font-weight: 750;
+  color: var(--red);
+}
+#board li {
+  position: relative;
+  min-height: 44px;
+}
+#board button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: inherit;
+  text-align: left;
+}
+#board button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+#board li:hover button {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+kbd {
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+}
+.asks details {
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+.asks details:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.asks summary {
+  padding: 14px 0 14px 20px;
+  text-indent: -20px;
+  font-size: 18px;
+}
+.asks p {
+  padding-bottom: 18px;
+  max-width: 44em;
+  color: var(--soft);
+}
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 28px;
+  margin: 0 var(--edge);
+  padding: 20px 0 32px;
+  border-top: 3px solid var(--ink);
+  font-size: 15px;
+  color: var(--soft);
+}
+footer b {
+  color: var(--ink);
+}
+footer button {
+  margin-left: auto;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

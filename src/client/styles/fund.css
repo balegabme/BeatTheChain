@@ -1,0 +1,64 @@
+/* Test coins */
+#claim {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin-bottom: 24px;
+}
+.fund details {
+  margin-bottom: 28px;
+  max-width: 720px;
+}
+.fund details > * + * {
+  margin-top: 12px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 650;
+  min-height: 28px;
+}
+.fund button:not(.main) {
+  min-height: 48px;
+}
+.fund .row button {
+  min-height: 56px;
+}
+label {
+  display: block;
+}
+input {
+  font: inherit;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+  background: #fff;
+  color: var(--ink);
+}
+code {
+  font:
+    14px/1.5 Consolas,
+    ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+}
+.bill {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.bill td {
+  padding: 10px 0;
+  vertical-align: top;
+  border-top: 1px solid var(--line);
+}
+.bill .sum td:last-child {
+  white-space: nowrap;
+}
+.bill td:last-child {
+  text-align: right;
+  padding-left: 20px;
+}
+#bill tr:last-child td {
+  font-weight: 750;
+}

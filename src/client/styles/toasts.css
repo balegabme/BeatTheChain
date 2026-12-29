@@ -1,0 +1,38 @@
+/* Receipts */
+/* The empty rim belongs to the list: the mouse stops the movement before it reaches a link. */
+#toasts {
+  position: fixed;
+  z-index: 5;
+  right: 0;
+  top: 34px;
+  padding: 26px var(--edge) 30px 60px;
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+}
+#toasts:empty {
+  display: none;
+}
+#toasts a {
+  padding: 7px 12px;
+  background: var(--ink);
+  color: #fff;
+  text-decoration: none;
+  font-size: 15px;
+  animation: in 0.18s ease-out;
+}
+#toasts u {
+  margin-left: 12px;
+  text-underline-offset: 3px;
+}
+@keyframes in {
+  from {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+}
+@media (pointer: coarse) {
+  .racing #toasts {
+    pointer-events: none;
+  }
+}

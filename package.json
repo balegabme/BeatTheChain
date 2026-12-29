@@ -9,10 +9,10 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "esbuild src/app.js src/stage-worker.js --bundle --minify --format=esm --outdir=public",
-    "start": "npm run build && node server/index.js",
-    "test": "node --test test/*.test.js",
-    "test:chain": "npm run compile && node test/local.js",
+    "build": "esbuild app=src/client/app.js stage-worker=src/client/stage/worker.js style=src/client/styles/index.css --bundle --minify --format=esm --outdir=public",
+    "start": "npm run build && node src/server/index.js",
+    "test": "node --test test/unit/*.test.js",
+    "test:chain": "npm run compile && node test/chain/local.js",
     "faucet": "node scripts/faucet.js",
     "race": "node scripts/race.js",
     "deploy": "npm run compile && node scripts/deploy.js",

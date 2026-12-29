@@ -10,6 +10,11 @@
 - The headline only names a chain with three or more runs. A run that broke off isn't saved, because its slowest transaction is missing.
 - A lost request doesn't end an EVM run. The same signed transaction goes out again while the clock keeps running.
 
+## Paying
+
+- One free run per hour is enough to try a chain, and a visitor can't empty the faucet with it. At most 200 free runs an hour go out per chain.
+- No wallet SDKs. Asking the three kinds of wallet takes a few small files, and nothing third-party runs next to the keys.
+
 ## Stellar
 
 - An account can place one transaction per ledger, so payments are packed. The network allows 100 operations in one.
@@ -21,7 +26,7 @@
 
 - Red means yours, apart from the main button. Everything else is black, white and grey.
 - Time runs from right to left, to scale. A mark is a transaction and its width is the work it does.
-- `spanOf` and `fit` in stage-layout.js pick the time on screen and the brick size, so blocks look full on chains from 0.2 to 12 seconds.
+- `spanOf` and `fit` in layout.js pick the time on screen and the brick size, so blocks look full on chains from 0.2 to 12 seconds.
 - On fast chains the big number changes at most four times a second, so you can read it.
 - With reduced motion the marks don't fly and the picture moves twice a second.
 - Opening audio blocks the page for 1 to 2.5 seconds on my laptop. It opens right after the next screen is painted and never during a run.
@@ -41,8 +46,8 @@
 
 ## Before a real launch
 
-- Test "Pay with my wallet" with real wallets.
-- Host it, put the results in a database, and make the faucet limits work behind a proxy.
+- Test paying with real wallet extensions.
+- Host it, and keep the results and the free-run counts in a database.
 - Pay for one RPC per chain and test it under load.
 - Serve the typeface ourselves. Google Fonts sees every visitor's IP address.
 - Save the region of a run, because distance changes the wait.

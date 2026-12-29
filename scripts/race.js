@@ -3,9 +3,9 @@
 // --save also stores the result in the app running on port 4180.
 import { formatUnits } from 'viem';
 import { generatePrivateKey } from 'viem/accounts';
-import { actionOf, can } from '../src/actions.js';
-import { CHAINS } from '../src/chains.js';
-import { makeFaucet } from '../server/faucet.js';
+import { actionOf, can } from '../src/chains/actions.js';
+import { CHAINS } from '../src/chains/list.js';
+import { makeFaucet } from '../src/server/faucet.js';
 import {
   RUN_MS,
   addressOf,
@@ -18,7 +18,7 @@ import {
   sleep,
   startOf,
   verify,
-} from '../src/engine.js';
+} from '../src/chains/engine.js';
 
 const args = process.argv.slice(2).map((s) => s.toLowerCase());
 const store = args.includes('--save');

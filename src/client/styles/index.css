@@ -1,0 +1,13 @@
+/* The order counts: responsive.css changes rules of the files before it. */
+@import './base.css';
+@import './hero.css';
+@import './home.css';
+@import './checkout.css';
+@import './fund.css';
+@import './race.css';
+@import './result.css';
+@import './block.css';
+@import './curve.css';
+@import './transaction.css';
+@import './toasts.css';
+@import './responsive.css';

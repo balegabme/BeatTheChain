@@ -1,0 +1,64 @@
+/* The headline with the buttons beside it */
+.hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px clamp(28px, 4vw, 72px);
+}
+.hero > :first-child {
+  flex: none;
+  max-width: 100%;
+}
+.hero:has(.starts) > :first-child {
+  flex: 0 1 auto;
+}
+.hero .lead {
+  margin-top: clamp(10px, 1.8vh, 18px);
+}
+.hero .row {
+  flex: none;
+}
+.hero .row span:empty {
+  display: none;
+}
+.beside {
+  display: grid;
+  gap: 18px;
+  flex: 0 1 720px;
+  padding-bottom: 4px;
+}
+.beside .lead {
+  margin: 0;
+  text-wrap: pretty;
+}
+.beside .row {
+  justify-content: flex-start;
+}
+.beside .row button {
+  padding: 0 18px;
+}
+.beside .row .main {
+  padding: 0 28px;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 20px clamp(32px, 4vw, 64px);
+  align-items: start;
+}
+.split .cmp,
+.split .runs {
+  margin-top: 0;
+}
+.plain {
+  border: 0;
+  padding: 0;
+  min-height: 44px;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.plain:hover:enabled {
+  background: none;
+  color: var(--red);
+}

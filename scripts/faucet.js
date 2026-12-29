@@ -1,9 +1,9 @@
 // npm run faucet            what the app faucet holds on each testnet, and where to claim
 // npm run faucet -- bridge [names]  moves part of the Sepolia ETH to Base, Optimism and Arbitrum
 import { formatUnits, parseEther } from 'viem';
-import { CHAINS } from '../src/chains.js';
-import { makeFaucet } from '../server/faucet.js';
-import { balance, send } from '../src/engine.js';
+import { CHAINS } from '../src/chains/list.js';
+import { makeFaucet } from '../src/server/faucet.js';
+import { balance, send } from '../src/chains/engine.js';
 
 const faucet = makeFaucet(CHAINS);
 const show = async () => {
