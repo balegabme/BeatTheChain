@@ -6,8 +6,13 @@ import * as stellar from './stellar.js';
 /**
  * @typedef {object} Wallet
  * @property {string} name
- * @property {(chain: object, to: string, value: bigint, onAccount: (from: string) => void) => Promise<string>} pay
- *   asks the player to approve and returns the hash. `onAccount` gets the paying address before that.
+ * @property {(chain: object, to: string, value: bigint, page: Page) => Promise<string>} pay
+ *   asks the player to approve and returns the hash
+ *
+ * @typedef {object} Page what a wallet may do on the page while it pays
+ * @property {(from: string) => void} onAccount gets the paying address before the payment
+ * @property {(text: string) => void} say tells the player what to do next
+ * @property {() => boolean} open whether the player is still on the payment screen
  */
 
 const kind = (chain) => (chain.svm ? solana : chain.xlm ? stellar : evm);

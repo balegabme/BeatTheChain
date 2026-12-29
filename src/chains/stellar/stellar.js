@@ -1,6 +1,6 @@
 // Stellar. Payments, data entries, the exchange and assets are part of the network, so every action works without a contract.
 import { address, balance, childKey, state } from './account.js';
-import { BID, MAX_OPS, build, feeOf, submit, unsigned } from './transaction.js';
+import { BID, GOING_RATE, MAX_OPS, build, feeOf, submit, unsigned } from './transaction.js';
 import { LEDGER_MS, beat } from './ledger-beat.js';
 import { b64, maxTx, unb64 } from '../util.js';
 import { rpc } from '../rpc.js';
@@ -23,7 +23,10 @@ async function horizon(chain, path) {
   return res.json();
 }
 
-/** Everything here is an upper limit. What is not used comes back when the wallet closes. */
+// Operations the network charges for: per action with its cleanup, and for the setup and the refund of a run.
+const CHARGED = { mint: [4n, 3n], swap: [1n, 4n], game: [1n, 2n] };
+
+/** Everything here but `usual` is an upper limit. What is not used comes back when the wallet closes. */
 export async function quote(chain, _address, action = 'send') {
   const n = maxTx(chain);
   const fee = BigInt(chain.feeWei ?? 0);
@@ -31,7 +34,9 @@ export async function quote(chain, _address, action = 'send') {
   const operations = { hits: count * BigInt(MAX_OPS), mint: count * 4n + 4n }[action] ?? count + 6n;
   const locked = { game: RESERVE, swap: RESERVE + TRADE * 2n, mint: RESERVE * (count + 2n) }[action] ?? 0n;
   const network = RESERVE * 2n + locked + operations * BigInt(BID);
-  return { n, fee, network, total: network + fee, enough: network + fee };
+  const [each, other] = CHARGED[action] ?? [1n, 1n];
+  const usual = { each: each * GOING_RATE, other: other * GOING_RATE };
+  return { n, fee, usual, network, total: network + fee, enough: network + fee };
 }
 
 const nftOf = (issuer, i) => ({ code: `BEAT${i + 1}`, issuer });

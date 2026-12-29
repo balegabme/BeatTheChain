@@ -2,6 +2,7 @@
 import { addressOf, balance, chase, prepare, quote, race, release, startOf } from '../../chains/engine.js';
 import { play } from './race.js';
 import { finish } from './result.js';
+import { testCost } from '../run/prices.js';
 import { rhythm, usual } from '../run/speed.js';
 import { stage } from '../stage/stage.js';
 import { $, screen, show } from '../lib/ui.js';
@@ -13,6 +14,7 @@ export async function startRun(chain, wallet, act, go, retry) {
   const packs = act === 'hits';
   let txs;
   let funded;
+  let cost;
   $('#state').textContent = packs ? 'Listening for the next ledger' : 'Signing';
   try {
     const address = addressOf(chain, wallet.key);
@@ -20,6 +22,7 @@ export async function startRun(chain, wallet, act, go, retry) {
     [q, funded] = await Promise.all([quote(chain, address, act), balance(chain, address)]);
     if (me !== screen) return;
     if (funded < q.enough) return retry('The price just went up. This run needs a few more coins.');
+    cost = testCost(chain, act, q, funded);
     txs = await prepare(chain, wallet.key, q, act);
   } catch (e) {
     if (me === screen) failed(chain, go, retry, e.message);
@@ -31,6 +34,7 @@ export async function startRun(chain, wallet, act, go, retry) {
     const out = await play(chain, runner, act, {
       expect: usual(chain, act),
       interval: rhythm(chain, act),
+      cost,
       startAt: packs && ((t) => startOf(txs.mode, t)),
     });
     await finish(chain, { ...out, setup: txs.mode.setup, funded }, wallet, act, go);

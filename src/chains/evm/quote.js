@@ -37,7 +37,10 @@ const suggestedTip = async (chain) => {
   }
 };
 
-/** What a run costs right now. `total` is the amount to fund. */
+/**
+ * What a run costs right now. `total` is the amount to fund, with room for a rising price.
+ * `usual` is what the chain will probably charge: for `each` action, and for the `other` transactions around the run.
+ */
 export async function quote(chain, address, action = 'send') {
   const act = CALLS[action];
   const pad = BigInt(chain.gasPad ?? 130);
@@ -62,6 +65,11 @@ export async function quote(chain, address, action = 'send') {
     maxFeePerGas: maxFee,
     maxPriorityFeePerGas: tip,
   });
+  const usedGas = chain.gasPad ? gas : most; // Monad charges for the whole limit
+  const usual = {
+    each: usedGas * gasPrice + l1 / 2n,
+    other: ((setup ? setupGas : 0n) + (PLAIN_GAS * 3n) / 2n) * gasPrice + (setup ? l1 : l1 / 2n),
+  };
   const n = maxTx(chain);
   const count = BigInt(n);
   // The run at 1.5 times today's price, the refund and the fee payment at the most we allow, and the setup.
@@ -79,6 +87,7 @@ export async function quote(chain, address, action = 'send') {
     tip,
     l1,
     fee,
+    usual,
     network,
     total: network + fee,
     enough: ((need + fee) * 8n) / 10n,

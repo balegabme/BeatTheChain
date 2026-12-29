@@ -1,11 +1,13 @@
 import { describe } from './evm/describe.js';
 import * as evm from './evm/evm.js';
 import * as stellar from './stellar/stellar.js';
-import { LEDGER_MS, SEND_AT, beat } from './stellar/ledger-beat.js';
+import { HITS_RUN_MS, LAST_HIT_MS, LEDGER_MS, SEND_AT, START_AFTER, beat } from './stellar/ledger-beat.js';
 import { MAX_OPS } from './stellar/transaction.js';
 import * as svm from './solana/solana.js';
 import { RUN_MS, median, sleep } from './util.js';
-export { RUN_MS, median, sleep };
+export { LAST_HIT_MS, RUN_MS, median, sleep };
+/** How long a run lasts. Stellar closes a ledger every 5 seconds, so its packed payments get more time. */
+export const runMs = (action) => (action === 'hits' ? HITS_RUN_MS : RUN_MS);
 
 const kind = (chain) => (chain.svm ? svm : chain.xlm ? stellar : evm);
 export const addressOf = (chain, key) => kind(chain).address(key);
@@ -98,9 +100,9 @@ export async function chase(chain, { mode }, hits, on = {}) {
   let inTime = 0;
   let error = null;
   const closed = mode.closed - start;
-  while (now() < RUN_MS || landed < hits.length) {
+  while (now() < HITS_RUN_MS || landed < hits.length) {
     const into = (now() - closed) % LEDGER_MS;
-    if (landed === hits.length || (now() < RUN_MS && (into < SEND_AT || into > SEND_AT + 250))) {
+    if (landed === hits.length || (now() < HITS_RUN_MS && (into < SEND_AT || into > SEND_AT + 250))) {
       await sleep(20);
       continue;
     }
@@ -117,7 +119,7 @@ export async function chase(chain, { mode }, hits, on = {}) {
     const done = now();
     for (const t of hits.slice(landed, landed + count)) lags.push(done - t);
     landed += count;
-    if (done <= RUN_MS) inTime += count;
+    if (done <= HITS_RUN_MS) inTime += count;
     waits.push(Math.round((done - sent) * 10) / 10);
     hashes.push(tx.hash);
     on.confirmed?.(done, { hash: tx.hash, ms: done - sent, n: hashes.length, count });
@@ -128,9 +130,9 @@ export async function chase(chain, { mode }, hits, on = {}) {
 export const listen = (chain) => {
   if (chain.xlm) beat(chain, 6).catch(() => {});
 };
-/** The moment to start a hits race: half a second after a ledger closes, so two ledgers close within the 10 seconds. */
+/** The moment to start a hits race: half a second after a ledger closes, so that three more close during the run. */
 export const startOf = ({ closed }, notBefore) =>
-  closed + 500 + Math.max(0, Math.ceil((notBefore - closed - 500) / LEDGER_MS)) * LEDGER_MS;
+  closed + START_AFTER + Math.max(0, Math.ceil((notBefore - closed - START_AFTER) / LEDGER_MS)) * LEDGER_MS;
 
 /** Pays the platform fee if the run worked, then sends everything left to `to`. */
 export async function settle(chain, key, to, payFee) {

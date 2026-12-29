@@ -5,7 +5,7 @@
 - One chain per run, one score. Earlier runs and other chains are shown afterwards.
 - Every run gets a temporary wallet. Its key never leaves the browser, and unused coins go back at the end.
 - The page makes the payments and keys only add more. An early version was a typing contest against the chain, and it was no fun because the chain always lost.
-- In the many-payments run the page pays every 150 ms for 7.4 seconds. That fills two ledgers and leaves nothing waiting for a third.
+- In the many-payments run the page pays every 150 ms for 12.4 of its 15 seconds. That fills three ledgers and leaves nothing waiting for a fourth.
 - Runs are compared with runs of the same kind. Only Stellar has the many-payments run, so there the other chains show a plain transfer.
 - The headline only names a chain with three or more runs. A run that broke off isn't saved, because its slowest transaction is missing.
 - A lost request doesn't end an EVM run. The same signed transaction goes out again while the clock keeps running.
@@ -14,6 +14,9 @@
 
 - One free run per hour is enough to try a chain, and a visitor can't empty the faucet with it. At most 200 free runs an hour go out per chain.
 - No wallet SDKs. Asking the three kinds of wallet takes a few small files, and nothing third-party runs next to the keys.
+
+- The price list counts a transaction once it is confirmed. The refund transfer and the platform fee are in it from the start, because they don't depend on the number of transactions.
+- Real runs show the fees in test coins, without dollars, because test coins have no price.
 
 ## Stellar
 

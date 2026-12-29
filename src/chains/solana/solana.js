@@ -36,7 +36,8 @@ export async function quote(chain, _address, action = 'send') {
   let network = BigInt(n + 2) * FEE + (await rentMin(chain));
   // Two token accounts, some wrapped SOL to trade, and the transactions that open and close them. Closing returns the deposit.
   if (action !== 'send') network += 2n * (await tokenRent(chain)) + WRAP + 2n * FEE;
-  return { n, fee, network, total: network + fee, enough: network + fee };
+  const usual = { each: FEE, other: action === 'send' ? FEE : FEE * 3n };
+  return { n, fee, usual, network, total: network + fee, enough: network + fee };
 }
 
 const WRAP = 200_000n;

@@ -20,7 +20,9 @@ On testnet, a transaction sent up to 3.5 seconds after a ledger closed made the 
 
 The app hears about each close 0.1 to 0.6 seconds late, and some ledgers really do close 1 to 2 seconds late. So before the race it watches a few ledgers, works out the 5 second beat, ignores the stragglers and sends 3 seconds after each beat. The run itself starts half a second after a close.
 
-In ten scripted runs with 8 payments a second, 54 to 58 of about 74 payments were confirmed within the 10 seconds. When the first payment went out alone, straight away, only 1 of 91 was.
+The many-payments run lasts 15 seconds, which covers three ledgers. Without extra key presses that is 83 payments, sent as 17, 33 and 33.
+
+In ten scripted 10-second runs with 8 payments a second, 54 to 58 of about 74 payments were confirmed in time. When the first payment went out alone, straight away, only 1 of 91 was.
 
 `chase` in [engine.js](../src/chains/engine.js) is the loop. [transaction.js](../src/chains/stellar/transaction.js) and [xdr.js](../src/chains/stellar/xdr.js) build and sign the transactions without the Stellar SDK, because the app needs about ten operations.
 
@@ -41,6 +43,8 @@ Every run has its own temporary key, made in the browser. What differs is who pu
 For a free run the page asks the server, which checks the limit and sends the coins from its faucet. If the gas price rises before the start, the same run can get two more payments without using up another free run. A chain whose faucet holds less than two runs is shown without a free run.
 
 With your own wallet the page asks the extension directly, without a wallet SDK. EVM wallets are found through EIP-6963 and send the payment themselves. Solana wallets (Wallet Standard) and Varial only sign, and the page sends the signed transaction to the test network, so it can't go to the wrong one.
+
+An EVM wallet has to be on the test network before it pays. The page asks it to switch, offers to add the network if the wallet doesn't know it, and checks the chain ID again before asking for the payment. If the wallet refuses, the page shows the RPC address, chain ID and coin to type in. Varial has no such request, so the page waits up to three minutes for you to switch it to Test Net. A Stellar account that is new there gets free coins from Friendbot first.
 
 After the run the coins that are left go back to whoever paid.
 

@@ -1,27 +1,25 @@
-// The 10 seconds of a run. Feeds payments into the race and passes its events on to the page, the picture and the sound.
+// The run itself, 10 or 15 seconds. Feeds payments into the race and passes its events on to the page, the picture and the sound.
 import { actionOf } from '../../chains/actions.js';
-import { RUN_MS, median, sleep } from '../../chains/engine.js';
+import { LAST_HIT_MS, median, runMs, sleep } from '../../chains/engine.js';
 import { sound } from '../sound/sound.js';
+import { FEED_MS } from '../run/prices.js';
 import { stage } from '../stage/stage.js';
-import { coins } from '../lib/format.js';
+import { costRows } from '../parts/cost-panel.js';
 import { toast } from '../lib/toast.js';
 import { $, HOW, show, title } from '../lib/ui.js';
 import { some, wait } from '../lib/words.js';
 
-// In the packed race the page makes payments by itself, until the second ledger's transaction leaves.
-const FEED_MS = 150;
-const FEED_END = 7400;
 const COUNTDOWN_MS = 800;
 const PRINT_MS = 240; // a number that changes ten times a second cannot be read
 const LOOSE = 'Your payments are waiting to be sent';
 
-const page = ({ packs, many, sim }) => `<div class="pad screen">
-  <p class="clock" aria-hidden="true"><b>0.0</b><small>s</small></p>
+const page = ({ packs, many, simulated, length }) => `<div class="pad screen">
+  <div class="top"><p class="clock" aria-hidden="true"><b>0.0</b><small>s</small></p><aside class="cost" aria-label="Cost of this run"><dl></dl></aside></div>
   <div class="under"><p class="lead say" role="status">${packs ? 'Waiting for the next block to open' : 'Get ready'}</p>
-    <p class="lead tally"><b>0</b> ${many} confirmed${sim ? ', simulated' : ''}</p></div>
+    <p class="lead tally"><b>0</b> ${many} confirmed${simulated ? ', simulated' : ''}</p></div>
   <div class="lane"></div>
   <p class="meters">${packs ? `<span>${HOW} to add your own</span>` : '<span>Fastest <b id="quick"></b></span><span>Slowest <b id="slowest"></b></span>'}
-    ${sim ? '<span>Spent <b id="spent">0</b></span>' : ''}<span class="last">Time left <b id="left">10 s</b></span></p>
+    <span class="last">Time left <b id="left">${length / 1000} s</b></span></p>
   <i class="bar"></i></div>`;
 
 /** The texts and numbers of the race page. On fast chains (`slow` is false) the status line stays still. */
@@ -75,11 +73,12 @@ function onInput(pad, hit) {
 
 /**
  * Runs `runner(on, hits)` and shows it. `expect` is the usual wait in ms, `interval` the usual time between blocks.
- * `startAt` picks the moment to start, and `sim` holds the prices of a simulated run.
+ * `startAt` picks the moment to start, and `cost` holds the prices for the bill.
  */
-export async function play(chain, runner, act, { expect, interval, startAt, sim }) {
+export async function play(chain, runner, act, { expect, interval, startAt, simulated = false, cost }) {
   const action = actionOf(act);
   const packs = act === 'hits';
+  const length = runMs(act);
   const slow = packs || expect > 1500;
   const hits = []; // when each payment was made, in ms since the start
   const counts = []; // payments per confirmed transaction
@@ -91,13 +90,18 @@ export async function play(chain, runner, act, { expect, interval, startAt, sim 
   let feed;
   const now = () => performance.now() - start;
 
-  show(page({ packs, many: packs ? 'payments' : action.many, sim }));
+  show(page({ packs, many: packs ? 'payments' : action.many, simulated, length }));
   stage.scene('race', { packs, interval });
   title(`Running on ${chain.name}`);
   const board = scoreboard(slow);
+  const bill = $('.cost dl');
+  const showCost = () => {
+    bill.innerHTML = costRows(cost, landed, { sum: 'Cost so far', back: 'Comes back' });
+  };
+  showCost();
 
   const hit = () => {
-    if (!packs || !start || now() >= RUN_MS) return;
+    if (!packs || !start || now() > LAST_HIT_MS) return;
     hits.push(now());
     stage.hit();
     sound.hit(hits.length);
@@ -126,7 +130,7 @@ export async function play(chain, runner, act, { expect, interval, startAt, sim 
       board.set('#quick', wait(fastest));
       board.set('#slowest', wait(slowest));
       board.set('.tally b', String(landed));
-      if (sim) board.set('#spent', coins(BigInt(landed) * sim.each, sim));
+      showCost();
       if (slow || t - printed > PRINT_MS) {
         board.time(ms, slow);
         printed = t;
@@ -144,12 +148,12 @@ export async function play(chain, runner, act, { expect, interval, startAt, sim 
   const tick = () => {
     if (!running) return;
     const t = now();
-    board.set('#left', `${Math.max(0, Math.ceil((RUN_MS - t) / 1000))} s`);
+    board.set('#left', `${Math.max(0, Math.ceil((length - t) / 1000))} s`);
     // How long the usual payment of this block has been waiting. The number stops when the block arrives.
     if (sentAt !== null) {
       if (slow || t - sentAt > expect * 1.6) board.time(t - sentAt);
     } else if (packs && !counts.length && hits.length) board.time(t - median(hits));
-    if (t >= RUN_MS && !over) {
+    if (t >= length && !over) {
       over = true;
       if (sentAt !== null || hits.length > landed) sound.time();
     }
@@ -167,15 +171,15 @@ export async function play(chain, runner, act, { expect, interval, startAt, sim 
     sound.go();
     stage.begin();
     $('.say').textContent = packs ? LOOSE : `One ${action.one} after another`;
-    $('.bar').style.animation = `run ${RUN_MS}ms linear forwards`;
+    $('.bar').style.animation = `run ${length}ms linear forwards`;
     if (packs) {
       hit();
-      feed = setInterval(() => (now() < FEED_END ? hit() : clearInterval(feed)), FEED_MS);
+      feed = setInterval(hit, FEED_MS);
     }
     tick();
     const out = await runner(on, hits);
     // A full set of transactions can finish early on a very fast chain.
-    if (!packs) await sleep(RUN_MS - now());
+    if (!packs) await sleep(length - now());
     running = false;
     await sleep(slow ? 1300 : 300); // let the last block settle
     return { ...out, taps: packs ? hits.length : out.hashes.length, counts, felt };

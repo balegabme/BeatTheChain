@@ -2,6 +2,7 @@
 // so it does not matter which network the wallet is set to.
 import { broadcast, draft } from '../../chains/engine.js';
 import { b64 } from '../../chains/util.js';
+import { needCoins } from './need-coins.js';
 
 export const USUAL = 'Phantom';
 const NETWORK = 'solana:devnet';
@@ -19,10 +20,11 @@ globalThis.addEventListener?.('wallet-standard:register-wallet', ({ detail }) =>
 
 const payWith =
   ({ features }) =>
-  async (chain, to, value, onAccount) => {
+  async (chain, to, value, { onAccount }) => {
     const { accounts } = await features[CONNECT].connect();
     const account = accounts[0];
     if (!account) throw new Error('The wallet shared no account.');
+    await needCoins(chain, account.address, value);
     const transaction = await draft(chain, account.address, to, value);
     onAccount(account.address);
     const [{ signedTransaction }] = await features[SIGN].signTransaction({

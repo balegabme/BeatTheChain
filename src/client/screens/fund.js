@@ -3,7 +3,9 @@ import { addressOf, balance, isAddress, listen, quote, sleep } from '../../chain
 import { bill, noWallet, page, roundUp } from './fund-page.js';
 import { failed, startRun } from './start-run.js';
 import { askFaucet, drip } from '../run/free-run.js';
+import { expected, testCost } from '../run/prices.js';
 import { saveWallet, walletFor } from '../run/run-wallets.js';
+import { costRows } from '../parts/cost-panel.js';
 import { walletsFor } from '../wallets/index.js';
 import { stage } from '../stage/stage.js';
 import { coins } from '../lib/format.js';
@@ -79,15 +81,23 @@ export async function fund(chain, act, how, go, why = '') {
   }
   if (!open()) return;
   $('#bill').innerHTML = bill(chain, act, q);
+  $('#cost dl').innerHTML = costRows(testCost(chain, act, q, roundUp(q.total)), expected(chain, act), {
+    sum: 'Expected cost',
+    back: 'Comes back',
+  });
 
   async function payFrom(from, button) {
     err('');
     button.disabled = true;
-    say(`Approve the payment in ${from.name}`);
+    say(`Open ${from.name} and approve`);
     try {
-      const hash = await from.pay(chain, address, roundUp(q.total), (payer) => {
-        update({ to: payer, how: 'wallet' }); // the unused coins go back there
-        if (open()) $('#to').value = payer;
+      const hash = await from.pay(chain, address, roundUp(q.total), {
+        say,
+        open,
+        onAccount(payer) {
+          update({ to: payer, how: 'wallet' }); // the unused coins go back there
+          if (open()) $('#to').value = payer;
+        },
       });
       toast(chain, hash, 'Payment sent');
       say('Payment sent. Waiting for the chain');
@@ -96,6 +106,7 @@ export async function fund(chain, act, how, go, why = '') {
       if (!open()) return;
       askToPay();
       err(e.message);
+      if (e.needsCoins) $('#claim').hidden = false;
     }
   }
   const askToPay = () =>

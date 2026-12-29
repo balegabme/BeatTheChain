@@ -4,10 +4,12 @@ import { txUrl } from '../../chains/list.js';
 import { bars, gap, likeFor, unmeasured, usualWaits } from '../parts/compare.js';
 import { questionsList, stepsList } from './home-text.js';
 import { sampleBlock } from '../parts/block-view.js';
+import { costRows } from '../parts/cost-panel.js';
 import { showLeftovers } from '../parts/leftovers.js';
 import { nextFreeRuns } from '../run/free-run.js';
 import { ago, forget, mine } from '../run/my-runs.js';
 import { sound } from '../sound/sound.js';
+import { expected, mainCost, readPrices } from '../run/prices.js';
 import { rhythm } from '../run/speed.js';
 import { stage } from '../stage/stage.js';
 import { read, write } from '../lib/store.js';
@@ -38,9 +40,10 @@ function keep() {
 
 const page = () => `<div class="screen home">
     <div class="hero"><div><h1></h1><p class="lead">Red marks are your payments. See how long they wait until the chain confirms them.</p></div>
+      <div class="aside"><aside class="cost" id="cost" aria-label="Cost of a run"><p></p><dl></dl></aside>
       <div class="row starts"><div><button id="go" class="main">Free run</button><small></small></div>
         <div><button id="wallet">Use my wallet</button><small></small></div>
-        <div><button id="sim">Simulate</button><small></small></div></div></div>
+        <div><button id="sim">Simulate</button><small></small></div></div></div></div>
     <div id="left"></div>
     <div class="lane"></div>
     <p class="key" aria-hidden="true"></p>
@@ -69,6 +72,16 @@ async function showTraffic(chain) {
     n < 1 ? 'under 1 transaction' : n === 1 ? '1 transaction' : `${n.toLocaleString('en')} transactions`;
   key.innerHTML = `<span class="you">Yours</span><span class="pay">Payments</span><span class="call">App calls and trades</span>
     <em>${chain.name} main network: ${pace} a second${per > 1 ? `. One mark is ${per}` : ''}</em>`;
+}
+
+async function showCost(chain, act) {
+  const box = $('#cost');
+  box.style.visibility = 'hidden'; // keeps its place while the price is read
+  const prices = await readPrices(chain, act).catch(() => null);
+  if (!prices || !box.isConnected || chain !== pick.chain || act !== pick.act) return;
+  box.style.visibility = '';
+  box.firstChild.innerHTML = `What a run costs <span>at ${chain.name} main network prices</span>`;
+  box.lastChild.innerHTML = costRows(mainCost(act, prices), expected(chain, act), { sum: 'About' });
 }
 
 /** The red button is the one that works right away: a free run, or else the simulation. */
@@ -137,6 +150,7 @@ function draw() {
   stage.scene('home', { packs: act === 'hits', interval: rhythm(chain, act), reset: true });
   sampleBlock($('#inside'), chain);
   showTraffic(chain);
+  showCost(chain, act);
   showStart(chain, act);
   showPicks(chain, act);
   showBoard(chain, act);

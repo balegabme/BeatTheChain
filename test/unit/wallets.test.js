@@ -24,6 +24,7 @@ const solana = CHAINS.find((c) => c.svm);
 const stellar = CHAINS.find((c) => c.xlm);
 const KEY = `0x${'11'.repeat(32)}`;
 const RUN = `0x${'22'.repeat(32)}`;
+const PAYER = `0x${'33'.repeat(20)}`;
 const secret = Buffer.from(KEY.slice(2), 'hex');
 
 /** Answers the calls to a chain from `answers` and notes them in `calls`. */
@@ -39,47 +40,110 @@ function fakeNode(t, answers) {
   return calls;
 }
 
-test('an EVM wallet that announces itself gets the network added and pays', async () => {
-  const asked = [];
-  let known = false;
-  const provider = {
-    request: async ({ method, params }) => {
-      asked.push(method);
-      if (method === 'eth_requestAccounts') return ['0xpayer'];
-      if (method === 'wallet_switchEthereumChain' && !known)
-        throw Object.assign(new Error('Unknown'), { code: 4902 });
-      if (method === 'wallet_addEthereumChain') known = params[0].rpcUrls[0] === base.rpc;
-      if (method === 'eth_sendTransaction') {
-        assert.deepEqual(params, [{ from: '0xpayer', to: '0xrun', value: '0xff' }]);
-        return '0xhash';
-      }
+/** What the payment screen gives a wallet. It notes what the player was told. */
+function payScreen() {
+  const told = [];
+  const screen = { told, payer: '', say: (text) => told.push(text), open: () => true };
+  screen.onAccount = (address) => (screen.payer = address);
+  return screen;
+}
+
+/** An EVM wallet on Ethereum. `quirks` replaces the answers to single methods. */
+function evmWallet(quirks = {}) {
+  const wallet = { on: '0x1', known: false, asked: [], paid: [] };
+  const answers = {
+    eth_requestAccounts: () => [PAYER],
+    eth_chainId: () => wallet.on,
+    wallet_switchEthereumChain: ([{ chainId }]) => {
+      if (!wallet.known) throw Object.assign(new Error('Unrecognized chain ID'), { code: 4902 });
+      wallet.on = chainId;
       return null;
     },
+    wallet_addEthereumChain: ([network]) => {
+      wallet.known = network;
+      return null;
+    },
+    eth_sendTransaction: ([payment]) => {
+      wallet.paid.push(payment);
+      return '0xhash';
+    },
+    ...quirks,
   };
-  page.addEventListener('eip6963:requestProvider', () => {
+  const request = async ({ method, params }) => {
+    wallet.asked.push(method);
+    return answers[method](params);
+  };
+  return Object.assign(wallet, { provider: { request } });
+}
+async function connect({ provider }) {
+  const announce = () => {
     const event = new Event('eip6963:announceProvider');
     event.detail = { info: { uuid: '1', name: 'Test wallet' }, provider };
     page.dispatchEvent(event);
-  });
-  const [wallet, ...others] = await walletsFor(base);
-  assert.equal(wallet.name, 'Test wallet');
-  assert.equal(others.length, 0);
-  let payer;
-  assert.equal(await wallet.pay(base, '0xrun', 255n, (a) => (payer = a)), '0xhash');
-  assert.equal(payer, '0xpayer');
-  assert.ok(asked.includes('wallet_addEthereumChain'));
-  provider.request = async () => {
-    throw Object.assign(new Error('User denied'), { code: 4001 });
   };
-  await assert.rejects(
-    wallet.pay(base, '0xrun', 1n, () => {}),
-    /You cancelled/,
+  page.addEventListener('eip6963:requestProvider', announce, { once: true });
+  const wallets = await walletsFor(base);
+  assert.deepEqual(
+    wallets.map((w) => w.name),
+    ['Test wallet'],
   );
+  return wallets[0];
+}
+const fail = (code, message) => () => {
+  throw Object.assign(new Error(message), { code });
+};
+
+test('an EVM wallet without the test network gets it added and pays there', async (t) => {
+  fakeNode(t, { eth_getBalance: '0xffff' });
+  const extension = evmWallet();
+  const wallet = await connect(extension);
+  const screen = payScreen();
+  assert.equal(await wallet.pay(base, '0xrun', 255n, screen), '0xhash');
+  assert.equal(screen.payer, PAYER);
+  assert.equal(extension.known.rpcUrls[0], base.rpc);
+  assert.match(extension.known.blockExplorerUrls[0], /^https:/);
+  const chainId = `0x${base.id.toString(16)}`;
+  assert.deepEqual(extension.paid, [{ from: PAYER, to: '0xrun', value: '0xff', chainId }]);
+  // The second time the wallet is there already.
+  extension.asked.length = 0;
+  await wallet.pay(base, '0xrun', 255n, screen);
+  assert.ok(!extension.asked.includes('wallet_switchEthereumChain'));
+});
+
+test('a wallet that reports an unknown network as a rejection still gets it added', async (t) => {
+  fakeNode(t, { eth_getBalance: '0xffff' });
+  const extension = evmWallet({
+    wallet_switchEthereumChain: fail(4001, 'Unrecognized chain. Try adding it first'),
+    wallet_addEthereumChain: ([network]) => {
+      extension.on = network.chainId; // this one switches while adding
+      return null;
+    },
+  });
+  const wallet = await connect(extension);
+  assert.equal(await wallet.pay(base, '0xrun', 1n, payScreen()), '0xhash');
+});
+
+test('an EVM wallet is never asked to pay on another network or without coins', async (t) => {
+  const cases = [
+    [{ wallet_switchEthereumChain: () => null }, /still on another network/],
+    [{ wallet_switchEthereumChain: fail(4001, 'User denied') }, /You cancelled/],
+    [{ wallet_switchEthereumChain: fail(-32002, 'Already pending') }, /open question/],
+    [{ wallet_addEthereumChain: fail(-32602, 'Bad network') }, /chain ID 84532/],
+    [{ eth_chainId: () => `0x${base.id.toString(16)}` }, /this run needs/],
+  ];
+  fakeNode(t, { eth_getBalance: '0x5' });
+  for (const [quirks, message] of cases) {
+    const extension = evmWallet(quirks);
+    const wallet = await connect(extension);
+    await assert.rejects(wallet.pay(base, '0xrun', 255n, payScreen()), message);
+    assert.equal(extension.paid.length, 0);
+  }
 });
 
 test('a Solana wallet signs a transfer that we send', async (t) => {
   const payer = solanaAddress(KEY);
   const calls = fakeNode(t, {
+    getBalance: { value: 1000 },
     getLatestBlockhash: { value: { blockhash: solanaAddress(RUN) } },
     sendTransaction: 'hash',
   });
@@ -98,19 +162,21 @@ test('a Solana wallet signs a transfer that we send', async (t) => {
     detail.register({ name: 'Sun', features }),
   );
   const [wallet] = await walletsFor(solana);
-  assert.equal(await wallet.pay(solana, solanaAddress(RUN), 5n, () => {}), 'hash');
+  assert.equal(await wallet.pay(solana, solanaAddress(RUN), 5n, payScreen()), 'hash');
   const sent = unb64(calls.at(-1).params[0]);
   assert.equal(sent[0], 1, 'one signature');
   assert.ok(ed25519.verify(sent.slice(1, 65), sent.slice(65), ed25519.getPublicKey(secret)));
 });
 
-test('Varial gets an unsigned Stellar transaction for the test network', async (t) => {
+test('Varial waits for Test Net, opens a missing account and signs', async (t) => {
   const payer = stellarAddress(KEY);
+  let network = 'Public Global Stellar Network ; September 2015';
   let shown;
   globalThis.postMessage = (message) => {
     const answers = {
       REQUEST_CONNECTION_STATUS: { isConnected: true },
       REQUEST_ACCESS: { publicKey: payer },
+      REQUEST_NETWORK_DETAILS: { networkDetails: { networkName: 'Main Net', networkPassphrase: network } },
       SUBMIT_TRANSACTION: { signedTransaction: 'c2lnbmVk' },
     };
     if (message.type === 'SUBMIT_TRANSACTION') shown = message;
@@ -123,14 +189,32 @@ test('Varial gets an unsigned Stellar transaction for the test network', async (
     };
     queueMicrotask(() => page.dispatchEvent(event));
   };
+  const account = Buffer.alloc(100);
+  account.writeBigInt64BE(10_000n * 10n ** 7n, 40);
+  let opened = false;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (String(url).startsWith(stellar.friendbot)) {
+      opened = true;
+      return Response.json({});
+    }
+    const { id, method } = JSON.parse(options.body);
+    const result = {
+      getLedgerEntries: { entries: opened ? [{ xdr: account.toString('base64') }] : [] },
+      sendTransaction: { status: 'PENDING', hash: 'hash' },
+    }[method];
+    return Response.json({ jsonrpc: '2.0', id, result });
+  });
   const [wallet] = await walletsFor(stellar);
   assert.equal(wallet.name, 'Varial');
-  // The payer has no account on the test network, so the wallet is never asked to sign.
-  fakeNode(t, { getLedgerEntries: { entries: [] } });
-  await assert.rejects(
-    wallet.pay(stellar, stellarAddress(RUN), 5n, () => {}),
-    /no test XLM/,
-  );
-  assert.equal(shown, undefined);
+  const screen = payScreen();
+  screen.say = (text) => {
+    screen.told.push(text);
+    if (/Switch it to Test Net/.test(text)) network = PASSPHRASE; // the player does as told
+  };
+  assert.equal(await wallet.pay(stellar, stellarAddress(RUN), 5n, screen), 'hash');
+  assert.ok(opened);
+  assert.equal(screen.payer, payer);
+  assert.equal(shown.networkPassphrase, PASSPHRASE);
+  assert.match(screen.told[0], /Varial is on Main Net/);
   assert.equal(sha256(new TextEncoder().encode(PASSPHRASE)).slice(2, 10), 'cee0302d');
 });

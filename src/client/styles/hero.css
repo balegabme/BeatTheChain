@@ -9,7 +9,7 @@
   flex: none;
   max-width: 100%;
 }
-.hero:has(.starts) > :first-child {
+.hero:has(.aside) > :first-child {
   flex: 0 1 auto;
 }
 .hero .lead {

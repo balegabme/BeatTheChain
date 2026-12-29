@@ -4,6 +4,12 @@ import { rpc } from '../rpc.js';
 // A ledger closes about every 5 s. Measured on 2026-12-28: a transaction sent up to 3.5 s after a close makes the next one, a later one never did.
 export const LEDGER_MS = 5000;
 export const SEND_AT = 3000;
+// A hits race starts half a second after a ledger closes and lasts until the third one after that.
+const LEDGERS = 3;
+export const START_AFTER = 500;
+export const HITS_RUN_MS = LEDGERS * LEDGER_MS;
+/** Payments made later than this would miss the last ledger of the race. */
+export const LAST_HIT_MS = (LEDGERS - 1) * LEDGER_MS + SEND_AT - START_AFTER - 100;
 const FRESH = 300_000;
 let sightings = [];
 let pending = null;

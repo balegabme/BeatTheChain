@@ -28,6 +28,24 @@
   .beside .row .main {
     padding: 0 22px;
   }
+  .aside {
+    justify-items: stretch;
+  }
+  .cost,
+  .fund .cost,
+  .top .cost {
+    width: 100%;
+  }
+  .top {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .top .cost dl {
+    min-height: 0;
+  }
+  .top .cost dl > :not(.work, .sum) {
+    display: none;
+  }
   .hero {
     flex-direction: column;
     align-items: stretch;
@@ -42,6 +60,7 @@
     bottom: 16px;
   }
   .racing #toasts {
+    right: var(--edge);
     top: 14px;
     bottom: auto;
   }
@@ -155,6 +174,9 @@
   }
   .lane {
     margin-bottom: 48px;
+  }
+  .pad .lane {
+    margin-bottom: 64px;
   }
   .key em {
     display: none;

@@ -8,7 +8,8 @@ import * as x from './xdr.js';
 
 export const PASSPHRASE = 'Test SDF Network ; September 2015';
 const NETWORK = x.hash(x.text(PASSPHRASE));
-export const BID = 10_000; // the most we offer per operation, in stroops. The network charges the going rate, normally 100.
+export const BID = 10_000; // the most we offer per operation, in stroops. The network charges the going rate.
+export const GOING_RATE = 100n; // what it normally is
 const POLL_MS = 200;
 export const MAX_OPS = 100; // per transaction, set by the network
 

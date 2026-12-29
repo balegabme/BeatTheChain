@@ -1,6 +1,6 @@
 # Beat the chain
 
-Measures how long you wait until a blockchain confirms your payment. Start a run and the page sends real payments on a test network for 10 seconds. Yours are red. You watch them wait, get sealed into a block, and then you get one number: the usual wait.
+Measures how long you wait until a blockchain confirms your payment. Start a run and the page sends real payments on a test network for 10 seconds, or 15 on Stellar so that three ledgers fit in. Yours are red. You watch them wait, get sealed into a block, and then you get one number: the usual wait.
 
 TPS figures describe a whole network. A user only notices their own wait, so this times that.
 
@@ -20,8 +20,10 @@ Open http://localhost:4180. On first start the server creates a Stellar testnet 
 There are three ways to run:
 
 - "Free run": the server pays with its test coins, once per hour on each chain. Stellar is the only chain it can fill by itself. On the others, send coins to the address that `npm run faucet` prints.
-- "Use my wallet": you pay with your own test coins and get back what the run didn't use. It works with EVM browser wallets such as MetaMask, Solana wallets that follow the Wallet Standard, and Varial (formerly Freighter) for Stellar.
+- "Use my wallet": you pay with your own test coins and get back what the run didn't use. It works with EVM browser wallets such as MetaMask, Solana wallets that follow the Wallet Standard, and Varial (formerly Freighter) for Stellar. An EVM wallet that doesn't know the test network is asked to add it. Varial has to be switched to Test Net by hand, so the page waits for you to do it.
 - "Simulate": a mock-up of a paid run. It needs no coins and works on every chain.
+
+The start page lists what a run would cost at main network prices. During the run the same list counts up with every confirmed transaction.
 
 Settings, all optional: `PORT`, `FREE_RUNS` (free runs per visitor, chain and hour, default 1) and `PROXIED=1` if the server sits behind a reverse proxy. Set `FREE_RUNS=20` if you want to try a lot in one go.
 
@@ -42,7 +44,7 @@ You can also run plain transfers, game moves (a data entry), token swaps (a path
 
 Transactions on testnet:
 
-- [The run in the picture](https://stellar.expert/explorer/testnet/tx/71ca7d0ffc3a6137a4390cf6048eb294f7b8275aba8f73adc0515d5a77483786), second of its two transactions, 33 payments
+- [The run in the picture](https://stellar.expert/explorer/testnet/tx/60e3686a20a01ccdcf4eb951710ae3ae5d6a20c180030366967640fd7af037d1), second of its three transactions, 33 payments
 - [Scripted run](https://stellar.expert/explorer/testnet/tx/756bf4b3e88adb723c7643f6c8e606247f97a50b7e108a216235209a461c7fa4)
 - [Transfer](https://stellar.expert/explorer/testnet/tx/a60e5e02ae01799cc08c5a46a95ec1e439033b4ac27b15cec1dc814bf843f527), [game move](https://stellar.expert/explorer/testnet/tx/499a34800055dc7c77e02cbea9f87e9830299c65bb515724b569d8e6e809403b), [swap](https://stellar.expert/explorer/testnet/tx/c7af41894d045550fb1dc641cd284abc4490264bc1e26832e847ec65632ad4aa), [NFT mint](https://stellar.expert/explorer/testnet/tx/6ba265e03cfd8869d2f332e8538497f9767a81e90f90680a1e073948a491df6e), [pool opening](https://stellar.expert/explorer/testnet/tx/bd82d1852b26b40aaaff5bb93f99f977b604316ee8e4922c32ac485a986cdfd9)
 - [Account that receives the payments](https://stellar.expert/explorer/testnet/account/GB2FLC54FK5PUVF5KIRS4LF54HNXTKDRK5IDTP2HB55TVTHLSNWI3E2X)
@@ -62,7 +64,7 @@ The closest tools I found are [Chain Derby](https://github.com/SmoothBot/chain-d
 - The red marks on the start page are a demo. During a real run each one is a payment on chain.
 - `src/server/first-results.jsonl` holds real runs from my laptop, most of them scripted. The usual waits describe my connection until more people run it, and some actions have only one run per chain.
 - The server checks payment counts on chain. It cannot check the timings, which come from the browser.
-- I haven't tested a real wallet extension yet. Paying was tested on Stellar, Solana and RISE testnets with stand-in extensions that sign with a real key.
+- Varial is the only real wallet extension I have paid with, on Stellar testnet. The Solana and EVM payments were tested on Solana and RISE testnets with stand-in extensions that sign with a real key.
 - Solana has no NFT mint.
 - The layout was tested at phone sizes in a desktop browser. I haven't tried a real phone.
 - Opening the audio can freeze the page for a second or two after you press Start. The clock isn't running yet at that point.

@@ -20,7 +20,7 @@ const STEPS = [
   ],
   [
     'Send',
-    'For 10 seconds it sends payments, game moves, swaps or mints.',
+    'Payments, game moves, swaps or mints go out for 10 seconds. Many payments on Stellar get 15.',
     box(6, 10, 18, 6, RED) +
       box(36, 24, 18, 6, RED) +
       box(64, 13, 18, 6, RED) +

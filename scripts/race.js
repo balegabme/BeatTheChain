@@ -7,13 +7,14 @@ import { actionOf, can } from '../src/chains/actions.js';
 import { CHAINS } from '../src/chains/list.js';
 import { makeFaucet } from '../src/server/faucet.js';
 import {
-  RUN_MS,
+  LAST_HIT_MS,
   addressOf,
   balance,
   chase,
   prepare,
   quote,
   race,
+  runMs,
   settle,
   sleep,
   startOf,
@@ -34,7 +35,7 @@ async function startRace(chain, ready) {
   const start = performance.now();
   const timer = setInterval(() => {
     const t = performance.now() - start;
-    if (t < RUN_MS) hits.push(t);
+    if (t < LAST_HIT_MS) hits.push(t);
     else clearInterval(timer);
   }, 125);
   return chase(chain, ready, hits);
@@ -53,7 +54,7 @@ async function save(chain, out) {
 function report(chain, out, cost, refunded) {
   const parts = [
     `${action} wait ${Math.round(out.medianMs)} ms`,
-    `${out.confirmed} confirmed in 10 s`,
+    `${out.confirmed} confirmed in ${runMs(action) / 1000} s`,
     `cost ${formatUnits(cost, chain.decimals ?? 18)} ${chain.symbol}${refunded ? ', rest refunded' : ''}`,
   ];
   if (out.landed) parts.push(`${out.landed} scripted hits in ${out.hashes.length} transactions`);

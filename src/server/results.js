@@ -7,7 +7,7 @@ import { isHash, median, verify } from '../chains/engine.js';
 const FIRST_RESULTS = path.join(import.meta.dirname, 'first-results.jsonl');
 const LONGEST_WAIT_MS = 70_000;
 const MOST_TRANSACTIONS = 200;
-const MOST_HIT_TRANSACTIONS = 12; // one per ledger, and a run sees two or three ledgers
+const MOST_HIT_TRANSACTIONS = 12; // one per ledger, and a run sees three ledgers
 const RUNS_FOR_CURVE = 500;
 
 const readRows = (file) =>

@@ -1,5 +1,5 @@
 // A race in which nothing is sent. It has the rhythm of the real chain, with waits that vary a little.
-import { RUN_MS, median, sleep } from '../../chains/engine.js';
+import { RUN_MS, median, runMs, sleep } from '../../chains/engine.js';
 
 const CLOSES_EARLY_MS = 500; // the clock starts half a second after a block
 const SENT_BEFORE_MS = 2000; // payments made later than this miss the block
@@ -22,20 +22,22 @@ export const simulate = (step) => async (on) => {
   return { waits, hashes: [], confirmed, landed: waits.length, medianMs: median(waits) };
 };
 
-/** Payments packed into one transaction per block. `step` is the time between blocks. */
-export const simulatePacked = (step) => async (on, hits) => {
+/** Payments packed into one transaction per block. `blockMs` is the time between blocks. */
+export const simulatePacked = (blockMs) => async (on, hits) => {
+  const length = runMs('hits');
+  const step = Math.max(blockMs, length / 3); // the third block must not close before the last payment is made
   const waits = [];
   const lags = [];
   const start = performance.now();
   const now = () => performance.now() - start;
   let landed = 0;
   let confirmed = 0;
-  for (let block = 1; now() < RUN_MS || landed < hits.length; block++) {
+  for (let block = 1; now() < length || landed < hits.length; block++) {
     const close = block * step - CLOSES_EARLY_MS;
     await sleep(close - SENT_BEFORE_MS - now());
     const packed = hits.slice(landed);
     if (!packed.length) {
-      await sleep(Math.min(close, RUN_MS) - now());
+      await sleep(Math.min(close, length) - now());
       continue;
     }
     const sent = now();
@@ -46,7 +48,7 @@ export const simulatePacked = (step) => async (on, hits) => {
     lags.push(...packed.map((at) => done - at));
     landed += packed.length;
     on.confirmed(done, null, packed.length);
-    if (done <= RUN_MS) confirmed += packed.length;
+    if (done <= length) confirmed += packed.length;
   }
   return { waits, hashes: [], confirmed, landed, medianMs: median(lags) ?? step };
 };

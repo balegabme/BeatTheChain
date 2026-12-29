@@ -1,0 +1,62 @@
+/* The bill of a run */
+.aside {
+  flex: none;
+  display: grid;
+  gap: 22px;
+  justify-items: end;
+}
+.cost {
+  width: 508px;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.cost p {
+  padding-bottom: 6px;
+  font-weight: 700;
+}
+.cost p span {
+  font-weight: 500;
+  color: var(--soft);
+}
+.cost dl {
+  min-height: 116px;
+}
+.cost dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 3px 0;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  white-space: nowrap;
+}
+.cost dt b {
+  color: var(--red);
+}
+.cost .sum {
+  border-top: 2px solid var(--ink);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 750;
+}
+.cost .sum small {
+  margin-right: 12px;
+  font-weight: 500;
+}
+.fund .cost {
+  width: 400px;
+}
+.racing #toasts {
+  right: calc(var(--edge) + clamp(340px, 28vw, 420px) + 24px); /* left of the price panel */
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.top .cost {
+  width: clamp(340px, 28vw, 420px);
+}
+.top .cost dl > div {
+  padding: 2px 0;
+}

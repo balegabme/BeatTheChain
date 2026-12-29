@@ -1,10 +1,11 @@
 // The simulated paid run: a checkout with real prices, a demo wallet and a receipt. It sends no transactions.
 import { actionOf } from '../../chains/actions.js';
-import { sleep } from '../../chains/engine.js';
+import { runMs, sleep } from '../../chains/engine.js';
 import { play } from './race.js';
 import { finish } from './result.js';
 import { simulate, simulatePacked } from '../run/simulate.js';
 import { sound } from '../sound/sound.js';
+import { mainCost, readPrices } from '../run/prices.js';
 import { stepOf, usual } from '../run/speed.js';
 import { stage } from '../stage/stage.js';
 import { coins, usd } from '../lib/format.js';
@@ -15,14 +16,6 @@ const POCKET_USD = 25;
 /** What the demo wallet holds on each chain, until the page is reloaded. */
 const pocket = new Map();
 
-/** Prices of a run on the main network. Amounts are in the smallest unit of the coin. */
-async function readPrices(chain, act) {
-  const r = await fetch(`/api/price?chain=${chain.id}&action=${act}`);
-  const prices = await r.json();
-  if (!r.ok) throw new Error(prices.error);
-  for (const k of ['each', 'transfer', 'held', 'network', 'fee', 'total']) prices[k] = BigInt(prices[k]);
-  return prices;
-}
 function fillPocket(chain, { usd: rate, decimals, total }) {
   if ((pocket.get(chain.id) ?? 0n) >= total * 2n) return;
   const filled = (BigInt(Math.round((POCKET_USD / rate) * 1e6)) * 10n ** BigInt(decimals)) / 1_000_000n;
@@ -43,12 +36,12 @@ const page = (
   action,
   packs,
 ) => `<div class="screen checkout"><h1>Pay for a run</h1><p class="lead"><b>This is a simulation.</b> The prices are real, but nothing is charged or sent.</p>
-  <div class="desk"><section class="slip" aria-label="Your order"><header><b>${chain.name}</b><span>${action.name}, 10 seconds</span></header>
+  <div class="desk"><section class="slip" aria-label="Your order"><header><b>${chain.name}</b><span>${action.name}, ${runMs(action.id) / 1000} seconds</span></header>
     <div id="order"><p class="small">Reading the gas price on ${chain.name}</p></div>
     <div class="row"><button class="main" id="pay" disabled>Pay</button><button id="back">Back</button></div><p class="err" role="alert"></p></section>
   <ol class="steps"><li id="s1"><b>You pay</b><span>The coins go to a wallet made for this run.</span></li>
     <li id="s2"><b>The chain confirms it</b><span id="paid" role="status">Usually ${wait(usual(chain, 'send'))} on ${chain.name}.</span><span class="route" aria-hidden="true"><i></i><u></u></span></li>
-    <li id="s3"><b>The run starts</b><span>${packs ? 'Payments for 10 seconds, packed into blocks.' : `One ${action.one} after another for 10 seconds.`}</span></li>
+    <li id="s3"><b>The run starts</b><span>${packs ? 'Payments for 15 seconds, packed into blocks.' : `One ${action.one} after another for 10 seconds.`}</span></li>
     <li id="s4"><b>The rest comes back</b><span>With a receipt for what the run used.</span></li></ol></div></div>`;
 
 const order = (prices, action) => `<table class="bill">
@@ -179,7 +172,8 @@ export async function checkout(chain, act, go) {
     const out = await play(chain, runner, act, {
       expect: packs ? usual(chain, act) : step,
       interval: chain.beatMs ?? step,
-      sim: prices,
+      simulated: true,
+      cost: mainCost(act, prices),
     });
     const sums = settleUp(prices, out.landed);
     pocket.set(chain.id, pocket.get(chain.id) + sums.back);
