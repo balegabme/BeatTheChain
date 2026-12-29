@@ -1,0 +1,48 @@
+# Decisions
+
+## The race
+
+- One chain per run, one score. Earlier runs and other chains are shown afterwards.
+- Every run gets a temporary wallet. Its key never leaves the browser, and unused coins go back at the end.
+- The page makes the payments and keys only add more. An early version was a typing contest against the chain, and it was no fun because the chain always lost.
+- In the many-payments run the page pays every 150 ms for 7.4 seconds. That fills two ledgers and leaves nothing waiting for a third.
+- Runs are compared with runs of the same kind. Only Stellar has the many-payments run, so there the other chains show a plain transfer.
+- The headline only names a chain with three or more runs. A run that broke off isn't saved, because its slowest transaction is missing.
+- A lost request doesn't end an EVM run. The same signed transaction goes out again while the clock keeps running.
+
+## Stellar
+
+- An account can place one transaction per ledger, so payments are packed. The network allows 100 operations in one.
+- We offer up to 10,000 stroops per operation. The network charges the going rate, normally 100.
+- Account contents are read through RPC, because Horizon's `/accounts` was returning error 500 on testnet. Horizon still checks saved runs and gives the ledger speed.
+- NFTs are issued by a second account derived from the run key. It is merged back at the end.
+
+## Look
+
+- Red means yours, apart from the main button. Everything else is black, white and grey.
+- Time runs from right to left, to scale. A mark is a transaction and its width is the work it does.
+- `spanOf` and `fit` in stage-layout.js pick the time on screen and the brick size, so blocks look full on chains from 0.2 to 12 seconds.
+- On fast chains the big number changes at most four times a second, so you can read it.
+- With reduced motion the marks don't fly and the picture moves twice a second.
+- Opening audio blocks the page for 1 to 2.5 seconds on my laptop. It opens right after the next screen is painted and never during a run.
+- The close-up waits until the next block has begun before it reads one, because fast chains confirm before a block is complete.
+- Stellar, Solana and Arbitrum blocks show no "% full", because their limit is missing or too large to mean anything.
+
+## Other chains
+
+- Game moves, swaps and mints on EVM chains go through `contracts/Arena.sol`, at 0xAb3D1609Dce448b71459676450A480444C3D133C on seven testnets. It has no owner and no audit, and its source is not verified on the explorers.
+- The address comes from the compiled bytecode (CREATE2), so any edit to Arena.sol means a new deployment.
+- Solana swaps use the existing SPL Token Swap program with a test pool. The game move is a small token payment plus a memo.
+- MegaETH asks apps not to run a faucet, so the page sends you to the official one.
+- RISE and MegaETH links open the app's own transaction page, because their explorers were down or closing.
+- RISE's gas price can jump thousands of times within seconds, so a run there always gets at least 0.000002 ETH.
+- Optimism's official RPC is fast but drops transactions now and then. The app resends and falls back to a second RPC, which answers once per block.
+- Monad charges for the gas limit, so its faucet runs dry first.
+
+## Before a real launch
+
+- Test "Pay with my wallet" with real wallets.
+- Host it, put the results in a database, and make the faucet limits work behind a proxy.
+- Pay for one RPC per chain and test it under load.
+- Serve the typeface ourselves. Google Fonts sees every visitor's IP address.
+- Save the region of a run, because distance changes the wait.

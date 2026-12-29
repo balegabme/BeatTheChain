@@ -1,0 +1,10 @@
+node_modules/
+public/app.js
+public/stage-worker.js
+data/
+cache/
+artifacts/
+dorahacks-entry.md
+looks/
+docs/tools.md
+docs/research.md

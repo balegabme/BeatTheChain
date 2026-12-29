@@ -1,0 +1,29 @@
+{
+  "name": "beat-the-chain",
+  "version": "1.0.0",
+  "description": "Measures how long a payment takes to be confirmed on 17 test networks",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "esbuild src/app.js src/stage-worker.js --bundle --minify --format=esm --outdir=public",
+    "start": "npm run build && node server/index.js",
+    "test": "node --test test/*.test.js",
+    "test:chain": "npm run compile && node test/local.js",
+    "faucet": "node scripts/faucet.js",
+    "race": "node scripts/race.js",
+    "deploy": "npm run compile && node scripts/deploy.js",
+    "compile": "hardhat compile"
+  },
+  "dependencies": {
+    "@noble/curves": "^2.5.2",
+    "viem": "^2.58.15"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "hardhat": "^2.30.0"
+  }
+}
