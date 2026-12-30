@@ -36,13 +36,15 @@ In ten scripted 10-second runs with 8 payments a second, 54 to 58 of about 74 pa
 
 GOLD left over after a swap run is burned, which costs the faucet about 1 test XLM.
 
+The other chains have "Five at once" where Stellar has the many payments. Five plain transfers go out together, and the next five follow when those are confirmed. They usually land in the same block.
+
 ## Who pays for a run
 
 Every run has its own temporary key, made in the browser. What differs is who puts coins on it.
 
 For a free run the page asks the server, which checks the limit and sends the coins from its faucet. If the gas price rises before the start, the same run can get two more payments without using up another free run. A chain whose faucet holds less than two runs is shown without a free run.
 
-With your own wallet the page asks the extension directly, without a wallet SDK. EVM wallets are found through EIP-6963 and send the payment themselves. Solana wallets (Wallet Standard) and Varial only sign, and the page sends the signed transaction to the test network, so it can't go to the wrong one.
+With your own wallet you pick one from a list. EVM wallets are found through EIP-6963 and send the payment themselves. Solana wallets (Wallet Standard) and Stellar wallets only sign, and the page sends the signed transaction to the test network, so it can't go to the wrong one.
 
 An EVM wallet has to be on the test network before it pays. The page asks it to switch, offers to add the network if the wallet doesn't know it, and checks the chain ID again before asking for the payment. If the wallet refuses, the page shows the RPC address, chain ID and coin to type in. Varial has no such request, so the page waits up to three minutes for you to switch it to Test Net. A Stellar account that is new there gets free coins from Friendbot first.
 
@@ -61,7 +63,7 @@ The waits copy the usual wait on that chain, or its block time if nobody has don
 ## After a run
 
 - Point at a block, or tap it, to see the wait and open the transaction.
-- "Inside your block" reads the testnet block your transaction landed in. One brick is one transaction, or one operation on Stellar. A recent main network block is drawn next to it at the same scale.
+- "Inside your block" reads the testnet block your transaction landed in. One brick is one transaction, or one operation on Stellar. If up to five are yours, there is one picture. It shows that block, or a recent main network block with your bricks added when the test block has fewer than 10 transactions. With more of yours, a recent main network block is drawn next to it at the same scale.
 - The curve is a normal distribution fitted to earlier runs of the same kind on that chain. Below 5 runs you only see the ticks. Waits don't follow a normal distribution exactly, so take it as a rough guide.
 - The page lists your own runs from browser storage. A real run that finished is also sent to the server, which looks it up on chain and adds its median to the usual waits.
 
@@ -77,7 +79,7 @@ Keys: left and right change the chain, M is sound, Escape goes back.
 | [src/client/screens](../src/client/screens/) | Start page, funding, race, result, simulated checkout |
 | [src/client/stage](../src/client/stage/) | The picture. show.js holds the state, paint.js draws, layout.js has the sizes, wall.js the slow chains |
 | [src/client/parts](../src/client/parts/) | Pieces of the result page: block close-up, curve, comparison |
-| [src/client/wallets](../src/client/wallets/) | One file per kind of wallet |
+| [src/client/wallets](../src/client/wallets/) | One file per kind of wallet, and stellar-kit.js for the wallets from Stellar Wallets Kit |
 | [src/server/routes.js](../src/server/routes.js) | The HTTP API |
 | [faucet.js](../src/server/faucet.js), [free-runs.js](../src/server/free-runs.js) | Test coins and who may have them |
 | [results.js](../src/server/results.js) | Checks runs on chain and stores them |

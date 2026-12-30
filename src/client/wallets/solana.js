@@ -4,7 +4,10 @@ import { broadcast, draft } from '../../chains/engine.js';
 import { b64 } from '../../chains/util.js';
 import { needCoins } from './need-coins.js';
 
-export const USUAL = 'Phantom';
+export const GET = [
+  { name: 'Phantom', url: 'https://phantom.com/download' },
+  { name: 'Solflare', url: 'https://solflare.com/download' },
+];
 const NETWORK = 'solana:devnet';
 const CONNECT = 'standard:connect';
 const SIGN = 'solana:signTransaction';
@@ -39,5 +42,5 @@ export async function find() {
   dispatchEvent(new CustomEvent('wallet-standard:app-ready', { detail: api }));
   return [...registered]
     .filter(({ features }) => features[CONNECT] && features[SIGN])
-    .map((w) => ({ name: w.name, pay: payWith(w) }));
+    .map((w) => ({ name: w.name, icon: w.icon, pay: payWith(w) }));
 }

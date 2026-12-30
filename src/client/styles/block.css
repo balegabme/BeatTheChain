@@ -6,6 +6,13 @@
   align-items: end;
   min-height: 200px;
 }
+/* Few of the player's transactions: one picture is enough */
+.pair.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pair.one .cube + .cube {
+  display: none;
+}
 #inside .row {
   margin-top: 18px;
 }

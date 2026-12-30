@@ -18,13 +18,20 @@ const ok = (r) => {
   return r;
 };
 
-/** Resolves when the user would see "confirmed". */
-export async function confirm(chain, tx, mode) {
-  const r = await waitFor(chain, tx, mode);
-  nextNonce.set(chain.id + tx.from, tx.nonce + 1);
-  return ok(r);
+/** A public address has many servers behind it. One that is a block behind does not know the coins of a new wallet yet. */
+const behind = (e) => /insufficient funds|nonce too high/i.test(e.message);
+
+/**
+ * Resolves to the block number when the user would see "confirmed". `first` is the answer to an earlier transaction
+ * that went out at the same moment. This one cannot be mined before it, so asking sooner would only load the RPC.
+ */
+export async function confirm(chain, tx, mode, first) {
+  const r = await waitFor(chain, tx, mode, first);
+  const known = nextNonce.get(chain.id + tx.from) ?? 0;
+  nextNonce.set(chain.id + tx.from, Math.max(known, tx.nonce + 1));
+  return Number(ok(r).blockNumber);
 }
-async function waitFor(chain, { raw, hash }, mode) {
+async function waitFor(chain, { raw, hash }, mode, first) {
   let deadline = performance.now() + GIVE_UP_MS;
   if (mode.sync) {
     let r;
@@ -39,12 +46,13 @@ async function waitFor(chain, { raw, hash }, mode) {
   try {
     await call(chain, 'eth_sendRawTransaction', [raw]);
   } catch (e) {
-    // A dropped connection does not end the run. The same signed transaction goes out again and the clock keeps running.
-    if (lost(e)) retryAt = performance.now() + 250;
+    // Neither a dropped connection nor a server that is behind ends the run. The same signed transaction goes out again and the clock keeps running.
+    if (lost(e) || behind(e)) retryAt = performance.now() + 250;
     else if (!/known|exists|nonce too low|already/i.test(e.message)) throw e;
     // Either it is mined already, or another transaction took its number.
     if (/nonce too low/i.test(e.message)) deadline = performance.now() + 15_000;
   }
+  await first?.catch(() => {});
   let gap = chain.pollMs ?? 60;
   let receipt;
   while (performance.now() < deadline) {

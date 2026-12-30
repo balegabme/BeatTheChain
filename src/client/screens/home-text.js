@@ -20,7 +20,7 @@ const STEPS = [
   ],
   [
     'Send',
-    'Payments, game moves, swaps or mints go out for 10 seconds. Many payments on Stellar get 15.',
+    'Payments, game moves, swaps or mints go out for 10 seconds, one by one or five at once. Many payments on Stellar get 15.',
     box(6, 10, 18, 6, RED) +
       box(36, 24, 18, 6, RED) +
       box(64, 13, 18, 6, RED) +
@@ -62,7 +62,7 @@ const QUESTIONS = [
   [
     'Which wallets work?',
     () =>
-      'Browser extensions: MetaMask and similar ones on the EVM chains, Phantom and similar ones on Solana, Varial (formerly Freighter) on Stellar. You approve one payment to the wallet of the run. What the run does not use goes back to the address that paid.',
+      'On the EVM chains and Solana, every extension that announces itself to the page, such as MetaMask, Rabby, Phantom or Solflare. On Stellar: Varial (formerly Freighter), Rabet, Hana, Klever, and xBull or Albedo, which open a window of their own. You approve one payment to the wallet of the run. What the run does not use goes back to the address that paid.',
   ],
   [
     'How often can I run for free?',

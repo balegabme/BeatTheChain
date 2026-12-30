@@ -7,6 +7,7 @@ import { SLOW, addBrick, closeWall, fitWall, layAgain, openWall } from './wall.j
 
 const TYPED = 7; // payments a second in a packed run
 const WHOLE = 99; // width of a single transaction: it fills its row
+const HALF = 2; // width of one of several that go out together
 const DEMO_GAP = 0.16;
 const FADE_IN = 0.35;
 const ZOOM_OUT = 1.1;
@@ -30,6 +31,8 @@ export function createShow(canvas, still) {
   // What the chain does
   let packs = false;
   let interval = 1;
+  let each = 1; // transactions the player sends at once
+  let beat = 1; // time between the example blocks
   let feed = null; // recent traffic of the main network
   let feedAt = 0;
   let owed = 0; // part of the next traffic mark
@@ -65,7 +68,7 @@ export function createShow(canvas, still) {
 
   function refit() {
     if (!goal) return;
-    const rate = (feed?.rate ?? 0) + (packs ? TYPED : 1 / interval);
+    const rate = (feed?.rate ?? 0) + (packs ? TYPED : each / interval);
     const work = feed?.work ?? 1;
     const span = spanOf(interval, rightEdge(), rate * interval * work);
     const slow = interval >= SLOW;
@@ -82,16 +85,18 @@ export function createShow(canvas, still) {
       );
   }
 
+  const ownWidth = () => (packs ? 1 : each > 1 ? HALF : WHOLE);
   function add({ mine = false, at = T, w, y = 0.02 + Math.random() * 0.96 }) {
     if (mine && size?.slow) y *= OVER_WALL;
     const [kind, wide] = mine || !feed ? [0, 1] : feed.marks[feedAt++ % feed.marks.length];
     marks.push({ t: at, y, kind, w: w ?? wide, mine, seed: Math.random() * 7, block: null });
   }
 
-  /** Closes the open block. In a race it takes only those of the player's marks that were sent. */
-  function seal(at, extra) {
+  /** Closes the open block. In a race it takes only `count` of the player's marks, the ones sent first. */
+  function seal(at, extra, count = Infinity) {
+    let room = scene === 'race' ? count : Infinity;
     const list = marks
-      .filter((m) => !m.block && (!m.mine || scene !== 'race' || m.sent))
+      .filter((m) => !m.block && (!m.mine || ((scene !== 'race' || m.sent) && room-- > 0)))
       .sort((a, b) => b.mine - a.mine);
     const mine = list.filter((m) => m.mine);
     let b = { at, marks: list };
@@ -131,10 +136,10 @@ export function createShow(canvas, still) {
     if (size.slow) for (const m of marks) if (!m.block && !m.mine && T - m.t >= size.lag) land(m);
     const home = scene === 'home';
     if (home && (packs ? T >= nextDemo : nextDemo <= opened)) {
-      add({ mine: true, w: packs ? 1 : WHOLE });
+      for (let i = 0; i < each; i++) add({ mine: true, w: ownWidth() });
       nextDemo = T + (packs ? DEMO_GAP : 1e-6);
     }
-    if (!ran && T - opened >= interval) seal(opened + interval, { sentAt: home ? opened : null });
+    if (!ran && T - opened >= beat) seal(opened + beat, { sentAt: home ? opened : null });
   }
 
   /** The red marks of the start page are an example. Before a run the sealed ones turn into traffic. */
@@ -144,12 +149,24 @@ export function createShow(canvas, still) {
     for (const b of blocks) Object.assign(b, { mine: 0, sentAt: null });
   }
 
-  /** Starts over with a picture that is already full, as if it had been running for a while. */
-  function restart() {
-    const span = size?.span ?? 10;
+  function clear() {
     marks = [];
     blocks = [];
     wall = null;
+  }
+
+  /** Splits the time from the open block to the start of the run into equal blocks, so the last one ends right there. */
+  function countDown(seconds) {
+    const left = T - opened + seconds;
+    beat = left / Math.max(1, Math.round(left / interval));
+  }
+
+  /** Starts over with a picture that is already full, as if it had been running for a while. */
+  function restart() {
+    clear();
+    refit();
+    const span = size?.span ?? 10;
+    beat = interval;
     owed = 0;
     ran = false;
     fade = 0;
@@ -275,44 +292,43 @@ export function createShow(canvas, still) {
       const first = !goal;
       goal = m;
       if (first) lane = { ...m };
+      if (first) return restart();
       refit();
-      if (first) restart();
-      else if (cam.frozen) cam.told = false;
+      if (cam.frozen) cam.told = false;
     },
     traffic({ data }) {
       const work = data && data.marks.reduce((n, [, wide]) => n + wide, 0) / data.marks.length;
       feed = data && { ...data, work };
       feedAt = 0;
-      refit();
       if (scene !== 'race' && !cam?.frozen && goal) restart();
+      else refit();
     },
     scene(m) {
       scene = m.name;
       packs = m.packs ?? packs;
-      if (m.interval) interval = clamp(m.interval / 1000, 0.05, 30);
+      each = m.each ?? each;
+      if (m.interval) beat = interval = clamp(m.interval / 1000, 0.05, 30);
       if (scene === 'result') return freeze();
-      if (cam) {
-        refit();
-        if (m.reset || cam.frozen) restart();
-      }
+      // Slow and fast chains keep their blocks in different forms, so blocks of the other kind have to go.
+      const otherKind = size && size.slow !== interval >= SLOW;
+      if (cam && (m.reset || cam.frozen || otherKind)) restart();
+      else refit();
       if (scene === 'race' || scene === 'wait') dropExamples();
+      if (m.startsIn && size?.slow) countDown(m.startsIn / 1000);
     },
     begin() {
-      if (size?.slow) seal(T); // the first block of the run starts with the clock
+      if (size?.slow && T - opened > beat / 2) seal(T); // the last example block ends as the clock starts
       ran = true;
       from = T;
     },
     hit: () => add({ mine: true }),
     sent({ count }) {
-      if (!packs) add({ mine: true, w: WHOLE, y: 0.5 });
-      const list = marks.filter((m) => m.mine && !m.block && !m.sent).slice(0, count);
-      const wide = Math.ceil(Math.sqrt(list.length * (size.slow ? 6 : 1.4)));
-      const sent = { at: T, wide, tall: Math.ceil(list.length / wide) };
-      list.forEach((m, i) => Object.assign(m, { sent, sx: i % wide, sy: Math.floor(i / wide) }));
+      if (!packs) for (let i = 1; i <= count; i++) add({ mine: true, w: ownWidth(), y: i / (count + 1) });
+      for (const m of marks.filter((m) => m.mine && !m.block && !m.sent).slice(0, count)) m.sent = true;
     },
-    confirmed({ ms }) {
+    confirmed({ count, ms }) {
       const times = marks.filter((m) => m.sent && !m.block).map((m) => m.t);
-      seal(T, { sentAt: median(times) ?? T, real: true, ms });
+      seal(T, { sentAt: median(times) ?? T, real: true, ms }, count);
     },
   };
 

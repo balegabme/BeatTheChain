@@ -4,7 +4,10 @@ import { sleep } from '../../chains/engine.js';
 import { label } from '../lib/format.js';
 import { needCoins } from './need-coins.js';
 
-export const USUAL = 'MetaMask';
+export const GET = [
+  { name: 'MetaMask', url: 'https://metamask.io/download' },
+  { name: 'Rabby', url: 'https://rabby.io' },
+];
 const REJECTED = 4001; // EIP-1193: the user said no
 const BUSY = -32002; // an earlier question is still open in the wallet
 const announced = new Map(); // id -> { info, provider }
@@ -80,6 +83,7 @@ export async function find() {
   dispatchEvent(new Event('eip6963:requestProvider')); // wallets answer before this returns
   const list = [...announced.values()].map(({ info, provider }) => ({
     name: info.name,
+    icon: info.icon,
     pay: payWith(provider),
   }));
   if (!list.length && window.ethereum) list.push({ name: 'Browser wallet', pay: payWith(window.ethereum) });

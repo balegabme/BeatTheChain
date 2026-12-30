@@ -50,7 +50,10 @@ const watch = new ResizeObserver(measure);
 const seen = new Map();
 let wanted = 0;
 export const stage = {
-  /** name: 'home', 'wait', 'race' or 'result'. info: { interval, packs, reset }, the usual time between blocks in ms, and whether many payments share a block. */
+  /**
+   * name: 'home', 'wait', 'race' or 'result'. info: `interval` is the usual time between blocks in ms, `packs` whether
+   * payments collect until a block takes them, `each` how many transactions go out at once, `startsIn` the ms until the run.
+   */
   scene: (name, info = {}) => {
     watch.disconnect();
     const el = document.querySelector('#app .lane');

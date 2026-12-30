@@ -194,3 +194,45 @@
   flex: 1;
   padding: 0 12px;
 }
+.picker ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.picker li + li {
+  border-top: 1px solid var(--line);
+}
+.picker li :is(button, a) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  font-size: 18px;
+}
+.picker li :is(button, a):is(:hover, :focus-visible) {
+  background: var(--ink);
+  color: #fff;
+}
+.picker li :is(img, i) {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+.picker li i {
+  display: grid;
+  place-items: center;
+  border: 1.5px solid currentColor;
+  font-style: normal;
+  font-weight: 750;
+}
+.picker li span {
+  margin-left: auto;
+  font-size: 15px;
+}

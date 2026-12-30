@@ -1,6 +1,7 @@
 // The start page: pick a chain and what to send, see the usual waits, and read how a run works.
 import { ACTIONS, actionOf, can, fits } from '../../chains/actions.js';
 import { txUrl } from '../../chains/list.js';
+import { eachOf } from '../../chains/util.js';
 import { bars, gap, likeFor, unmeasured, usualWaits } from '../parts/compare.js';
 import { questionsList, stepsList } from './home-text.js';
 import { sampleBlock } from '../parts/block-view.js';
@@ -99,7 +100,7 @@ function showStart(chain, act) {
   button('#go', next ? `Next in ${minutes(next)}` : 'One every hour', !ready);
   $('#go').classList.toggle('main', ready);
   $('#go').parentElement.hidden = !free;
-  button('#wallet', real ? `Real run on ${chain.net}` : 'Only for Send coins here', !real);
+  button('#wallet', real ? `Real run on ${chain.net}` : 'Only for plain transfers here', !real);
   const sim = button('#sim', 'Demo wallet, no charge');
   sim.classList.toggle('main', !ready);
   sim.parentElement.style.order = ready ? 0 : -1;
@@ -142,12 +143,20 @@ function showBoard(chain, act) {
     };
 }
 
+/** The action that puts the most of the player's transactions into one block. */
+const fullest = (chain) => (chain.xlm ? 'hits' : 'burst');
+
 function draw() {
-  if (!fits(pick.chain, pick.act)) pick.act = 'send';
+  if (!fits(pick.chain, pick.act)) pick.act = fullest(pick.chain);
   const { chain, act } = pick;
   keep();
   $('h1').textContent = `How fast is ${chain.name}?`;
-  stage.scene('home', { packs: act === 'hits', interval: rhythm(chain, act), reset: true });
+  stage.scene('home', {
+    packs: act === 'hits',
+    each: eachOf(act),
+    interval: rhythm(chain, act),
+    reset: true,
+  });
   sampleBlock($('#inside'), chain);
   showTraffic(chain);
   showCost(chain, act);
@@ -158,7 +167,7 @@ function draw() {
 
 function choose(id) {
   pick.chain = chains.find((c) => c.id === id);
-  if (pick.chain.xlm) pick.act = 'hits';
+  if (pick.chain.xlm) pick.act = fullest(pick.chain);
   draw();
 }
 

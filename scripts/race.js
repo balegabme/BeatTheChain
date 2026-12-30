@@ -1,5 +1,5 @@
 // npm run race -- rise solana swap   funded races on real testnets, paid by the app faucet and refunded to it.
-// Without names it runs every chain the faucet can pay for. Actions: send (default), game, swap, mint, and hits on Stellar.
+// Without names it runs every chain the faucet can pay for. Actions: send (default), game, swap, mint, burst, and hits on Stellar.
 // --save also stores the result in the app running on port 4180.
 import { formatUnits } from 'viem';
 import { generatePrivateKey } from 'viem/accounts';

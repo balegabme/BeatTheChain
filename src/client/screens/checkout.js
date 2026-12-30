@@ -1,16 +1,17 @@
 // The simulated paid run: a checkout with real prices, a demo wallet and a receipt. It sends no transactions.
 import { actionOf } from '../../chains/actions.js';
 import { runMs, sleep } from '../../chains/engine.js';
+import { eachOf, paceOf } from '../../chains/util.js';
 import { play } from './race.js';
 import { finish } from './result.js';
 import { simulate, simulatePacked } from '../run/simulate.js';
 import { sound } from '../sound/sound.js';
 import { mainCost, readPrices } from '../run/prices.js';
-import { stepOf, usual } from '../run/speed.js';
+import { rhythm, stepOf, usual } from '../run/speed.js';
 import { stage } from '../stage/stage.js';
 import { coins, usd } from '../lib/format.js';
 import { $, screen, show, title } from '../lib/ui.js';
-import { esc, wait } from '../lib/words.js';
+import { esc, inTurn, wait } from '../lib/words.js';
 
 const POCKET_USD = 25;
 /** What the demo wallet holds on each chain, until the page is reloaded. */
@@ -41,7 +42,7 @@ const page = (
     <div class="row"><button class="main" id="pay" disabled>Pay</button><button id="back">Back</button></div><p class="err" role="alert"></p></section>
   <ol class="steps"><li id="s1"><b>You pay</b><span>The coins go to a wallet made for this run.</span></li>
     <li id="s2"><b>The chain confirms it</b><span id="paid" role="status">Usually ${wait(usual(chain, 'send'))} on ${chain.name}.</span><span class="route" aria-hidden="true"><i></i><u></u></span></li>
-    <li id="s3"><b>The run starts</b><span>${packs ? 'Payments for 15 seconds, packed into blocks.' : `One ${action.one} after another for 10 seconds.`}</span></li>
+    <li id="s3"><b>The run starts</b><span>${packs ? 'Payments for 15 seconds, packed into blocks.' : `${inTurn(action.id)} for 10 seconds.`}</span></li>
     <li id="s4"><b>The rest comes back</b><span>With a receipt for what the run used.</span></li></ol></div></div>`;
 
 const order = (prices, action) => `<table class="bill">
@@ -168,10 +169,12 @@ export async function checkout(chain, act, go) {
     markStep(3);
     await sleep(800);
     if (!open()) return;
-    const runner = packs ? simulatePacked(step) : simulate(step);
+    const runner = packs
+      ? simulatePacked(step)
+      : simulate(step, { each: eachOf(act), pace: paceOf(chain, act) });
     const out = await play(chain, runner, act, {
       expect: packs ? usual(chain, act) : step,
-      interval: chain.beatMs ?? step,
+      interval: rhythm(chain, act, step),
       simulated: true,
       cost: mainCost(act, prices),
     });

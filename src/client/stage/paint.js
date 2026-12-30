@@ -78,19 +78,6 @@ export function createPainter(canvas) {
     return { x, y, w: width, h: m.mine ? thin * 1.5 : thin };
   }
 
-  /** The payments of one transaction pull together once it is sent. */
-  function pullTogether(box, m, s) {
-    const { T, view, lane, top, w, gap, size } = s;
-    const e = easeOut((T - m.sent.at) / 0.5);
-    const at = view.x(m.sent.at);
-    const x = m.w > 4 ? at + 5 : at - 8 - (m.sent.wide - m.sx) * (w + 2);
-    const y = top + lane.h * (size.slow ? 0.12 : 0.5) + (m.sy - m.sent.tall / 2) * (size.h + 2);
-    box.x += (x - box.x) * e;
-    box.y += (y - box.y) * e;
-    if (m.w <= 4) box.w += (w - box.w) * e;
-    box.h += (size.h - gap - box.h) * e;
-  }
-
   /** Moves a mark to its place in the block. Returns false when the block is out of view. */
   function dropIntoBlock(box, m, s) {
     const { T, view, still, w, gap, base, quick, tail } = s;
@@ -140,7 +127,6 @@ export function createPainter(canvas) {
     for (const m of s.marks) {
       if (!m.block && s.view.x(m.t) < -160) continue;
       const box = looseBox(m, s);
-      if (m.sent && !s.still) pullTogether(box, m, s);
       let strength = m.block || m.mine ? 1 : 0.72;
       if (m.block && s.size.slow) {
         strength = fallOnWall(box, m, s);

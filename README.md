@@ -20,7 +20,7 @@ Open http://localhost:4180. On first start the server creates a Stellar testnet 
 There are three ways to run:
 
 - "Free run": the server pays with its test coins, once per hour on each chain. Stellar is the only chain it can fill by itself. On the others, send coins to the address that `npm run faucet` prints.
-- "Use my wallet": you pay with your own test coins and get back what the run didn't use. It works with EVM browser wallets such as MetaMask, Solana wallets that follow the Wallet Standard, and Varial (formerly Freighter) for Stellar. An EVM wallet that doesn't know the test network is asked to add it. Varial has to be switched to Test Net by hand, so the page waits for you to do it.
+- "Use my wallet": you pay with your own test coins and get back what the run didn't use. One button opens a list of the wallets in your browser. EVM extensions such as MetaMask and Rabby work, so do Solana ones that follow the Wallet Standard (Phantom, Solflare). On Stellar the list has Varial (formerly Freighter), Rabet, Hana, Klever, xBull and Albedo, and the last two need no extension. An EVM wallet that doesn't know the test network is asked to add it. Varial has to be switched to Test Net by hand, so the page waits for you to do it.
 - "Simulate": a mock-up of a paid run. It needs no coins and works on every chain.
 
 The start page lists what a run would cost at main network prices. During the run the same list counts up with every confirmed transaction.
@@ -40,7 +40,7 @@ A Stellar ledger closes about every 5 seconds, so sending payments one at a time
 5. The server looks the transactions up on chain and counts the payments before it saves the result.
 6. The account is merged back into the faucet or your wallet.
 
-You can also run plain transfers, game moves (a data entry), token swaps (a path payment through a liquidity pool) and NFT mints (an asset with a supply of one). All of it uses Stellar's built-in operations, so there is no contract to deploy.
+You can also run single transfers, game moves (a data entry), token swaps (a path payment through a liquidity pool) and NFT mints (an asset with a supply of one). All of it uses Stellar's built-in operations, so there is no contract to deploy.
 
 Transactions on testnet:
 
@@ -53,6 +53,8 @@ Testnet gets reset a few times a year. The links die when it does.
 
 ## Other chains
 
+An account on these chains can have several transactions in one block, so the default run is "Five at once": five transfers, then the next five when those are confirmed. Single transfers are there too.
+
 I have done real runs on RISE, Base, Monad, MegaETH, Arbitrum, Optimism, Ethereum and Solana. Sei, Avalanche, BNB Chain, Polygon, Unichain, Somnia, Berachain and Linea are wired up but have never had one. For those the page shows the time between blocks and says so.
 
 The closest tools I found are [Chain Derby](https://github.com/SmoothBot/chain-derby), which races several EVM chains at once from a wallet you fund, and the [Aptos latency bench](https://github.com/aptos-labs/e2e-latency-bench), a script. I found no page that lets you time your own payments on Stellar.
@@ -61,10 +63,12 @@ The closest tools I found are [Chain Derby](https://github.com/SmoothBot/chain-d
 
 - The paid run is a mock-up. Its prices are live (without the small Ethereum data charge on some rollups), but the wallet, payment, transactions and refund are fake and the page says so. The app cannot take real money.
 - Dark marks are replayed main network traffic. Testnets are nearly empty, so the server reads recent main network blocks and the page plays them at the same rate.
+- In the close-up of your block, a test block with fewer than 10 transactions is swapped for a recent main network block with your bricks added. The title and the text say so.
 - The red marks on the start page are a demo. During a real run each one is a payment on chain.
 - `src/server/first-results.jsonl` holds real runs from my laptop, most of them scripted. The usual waits describe my connection until more people run it, and some actions have only one run per chain.
 - The server checks payment counts on chain. It cannot check the timings, which come from the browser.
-- Varial is the only real wallet extension I have paid with, on Stellar testnet. The Solana and EVM payments were tested on Solana and RISE testnets with stand-in extensions that sign with a real key.
+- Varial is the only real wallet I have paid with, on Stellar testnet. The EVM and Solana payments were tested with stand-in extensions that sign with a real key. Rabet, Hana, Klever, xBull and Albedo come from [Stellar Wallets Kit](https://github.com/Creit-Tech/Stellar-Wallets-Kit) and I haven't paid with any of them.
+- Wallet apps on a phone don't connect, because that needs WalletConnect.
 - Solana has no NFT mint.
 - The layout was tested at phone sizes in a desktop browser. I haven't tried a real phone.
 - Opening the audio can freeze the page for a second or two after you press Start. The clock isn't running yet at that point.
@@ -81,7 +85,7 @@ The closest tools I found are [Chain Derby](https://github.com/SmoothBot/chain-d
     test/         unit tests, and races on a local Hardhat chain
 
     npm test                      unit tests
-    npm run race -- stellar hits  one real race from the command line (or send, game, swap, mint)
+    npm run race -- stellar hits  one real race from the command line (or send, burst, game, swap, mint)
     npm run faucet                faucet balances, and where to claim more
     npm run deploy                deploy the contract and pools where they are missing
 

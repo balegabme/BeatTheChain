@@ -41,7 +41,7 @@ const suggestedTip = async (chain) => {
  * What a run costs right now. `total` is the amount to fund, with room for a rising price.
  * `usual` is what the chain will probably charge: for `each` action, and for the `other` transactions around the run.
  */
-export async function quote(chain, address, action = 'send') {
+export async function quote(chain, address, action = 'send', n = maxTx(chain)) {
   const act = CALLS[action];
   const pad = BigInt(chain.gasPad ?? 130);
   const works = act
@@ -70,7 +70,6 @@ export async function quote(chain, address, action = 'send') {
     each: usedGas * gasPrice + l1 / 2n,
     other: ((setup ? setupGas : 0n) + (PLAIN_GAS * 3n) / 2n) * gasPrice + (setup ? l1 : l1 / 2n),
   };
-  const n = maxTx(chain);
   const count = BigInt(n);
   // The run at 1.5 times today's price, the refund and the fee payment at the most we allow, and the setup.
   const need =

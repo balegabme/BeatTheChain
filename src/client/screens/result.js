@@ -16,31 +16,47 @@ import { sound } from '../sound/sound.js';
 import { stage } from '../stage/stage.js';
 
 /** The picture and the bars show the same transactions, so choosing one marks it in both. */
-function linkPictures({ chain, out, packs, real }) {
+function linkPictures({ chain, out, action, packs, real }) {
   const lane = $('#lane');
   let showBlock = () => {};
   if (real) showBlock = ownBlocks($('#inside'), chain, out.hashes);
   else sampleBlock($('#inside'), chain, 'Nothing was sent, so there is no block of yours. ');
   const area = $('#waits');
   const strip = [...(area?.children ?? [])];
-  // The bracket in the picture spans the whole wait of a payment, the bars only the time on the chain.
-  const about = (waits) => ({
-    html: (i) =>
-      `<b>${wait(waits[i])}</b>${packs ? some(out.counts[i], 'payment') : `#${i + 1}`}${real ? `<u>${short(out.hashes[i])}</u>` : ''}`,
-    href: (i) => (real && out.hashes[i] ? txUrl(chain, out.hashes[i]) : null),
-    onPick: (i) => {
-      strip.forEach((el, k) => el.classList.toggle('on', k === i));
-      showBlock(i);
+  /**
+   * `txs(i)` holds the transactions of label `i`: the first one and how many. The picture has a label per block and the
+   * bars one per transaction. The picture also counts the wait to be packed, the bars only the time on the chain.
+   */
+  const about = (waits, txs) => ({
+    html(i) {
+      const [first, n] = txs(i);
+      const name = packs
+        ? some(out.counts[i], 'payment')
+        : n > 1
+          ? some(n, action.one, action.many)
+          : `#${first + 1}`;
+      return `<b>${wait(waits[i])}</b>${name}${real ? `<u>${short(out.hashes[first])}</u>` : ''}`;
+    },
+    href(i) {
+      const hash = out.hashes[txs(i)[0]];
+      return real && hash ? txUrl(chain, hash) : null;
+    },
+    onPick(i) {
+      const [first, n] = i < 0 ? [-1, 0] : txs(i);
+      strip.forEach((el, k) => el.classList.toggle('on', k >= first && k < first + n));
+      showBlock(first);
     },
   });
-  const overLane = tags(lane, about(out.felt));
+  const single = (i) => [i, 1];
+  const before = (i) => out.counts.slice(0, i).reduce((sum, n) => sum + n, 0);
+  const overLane = tags(lane, about(out.felt, packs ? single : (i) => [before(i), out.counts[i]]));
   stage.onBlocks((blocks) => {
     if (!lane.isConnected) return;
     const { left } = lane.getBoundingClientRect();
-    overLane.place(blocks.slice(0, out.waits.length).map((b) => ({ ...b, x: b.x - left })));
+    overLane.place(blocks.slice(0, out.counts.length).map((b) => ({ ...b, x: b.x - left })));
   });
   if (!area) return;
-  const overBars = tags(area, about(out.waits));
+  const overBars = tags(area, about(out.waits, single));
   const most = Math.max(...out.waits);
   const placeBars = () =>
     overBars.place(

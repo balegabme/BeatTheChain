@@ -1,11 +1,12 @@
 // Gets coins into the wallet of a run, from our faucet or from the player's own wallet, then starts the run.
 import { addressOf, balance, isAddress, listen, quote, sleep } from '../../chains/engine.js';
-import { bill, noWallet, page, roundUp } from './fund-page.js';
+import { bill, page, roundUp } from './fund-page.js';
 import { failed, startRun } from './start-run.js';
 import { askFaucet, drip } from '../run/free-run.js';
 import { expected, testCost } from '../run/prices.js';
 import { saveWallet, walletFor } from '../run/run-wallets.js';
 import { costRows } from '../parts/cost-panel.js';
+import { pickWallet } from '../parts/wallet-picker.js';
 import { walletsFor } from '../wallets/index.js';
 import { stage } from '../stage/stage.js';
 import { coins } from '../lib/format.js';
@@ -86,7 +87,21 @@ export async function fund(chain, act, how, go, why = '') {
     back: 'Comes back',
   });
 
-  async function payFrom(from, button) {
+  const button = $('#pay');
+  const choose = () => pickWallet(chain, wallets, payFrom);
+  /** Turns the wallet button into the next step for one click. */
+  const click = (name) =>
+    new Promise((clicked) => {
+      say('One more click');
+      button.textContent = name;
+      button.disabled = false;
+      button.onclick = () => {
+        button.disabled = true;
+        clicked();
+      };
+    });
+
+  async function payFrom(from) {
     err('');
     button.disabled = true;
     say(`Open ${from.name} and approve`);
@@ -94,6 +109,7 @@ export async function fund(chain, act, how, go, why = '') {
       const hash = await from.pay(chain, address, roundUp(q.total), {
         say,
         open,
+        click,
         onAccount(payer) {
           update({ to: payer, how: 'wallet' }); // the unused coins go back there
           if (open()) $('#to').value = payer;
@@ -102,8 +118,8 @@ export async function fund(chain, act, how, go, why = '') {
       toast(chain, hash, 'Payment sent');
       say('Payment sent. Waiting for the chain');
     } catch (e) {
-      button.disabled = false;
       if (!open()) return;
+      offerWallets();
       askToPay();
       err(e.message);
       if (e.needsCoins) $('#claim').hidden = false;
@@ -112,18 +128,13 @@ export async function fund(chain, act, how, go, why = '') {
   const askToPay = () =>
     say(`This run costs up to ${coins(roundUp(q.total), chain)}. Unused coins come back.`);
   function offerWallets() {
-    $('#wallets').replaceChildren(
-      ...wallets.map((from, i) => {
-        const button = document.createElement('button');
-        button.textContent = `Pay with ${from.name}`;
-        button.classList.toggle('main', i === 0);
-        button.onclick = () => payFrom(from, button);
-        return button;
-      }),
-    );
-    if (wallets.length) return;
-    $('#claim').hidden = false;
-    $('#missing').textContent = noWallet(chain);
+    Object.assign(button, {
+      hidden: false,
+      disabled: false,
+      textContent: 'Pay with wallet',
+      onclick: choose,
+    });
+    if (!wallets.length) $('#claim').hidden = false;
   }
 
   const free = $('#free');

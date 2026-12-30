@@ -1,11 +1,11 @@
 // Compares chains: the bars, the sentence above them, and the chains we have not measured.
-import { can } from '../../chains/actions.js';
+import { can, workOf } from '../../chains/actions.js';
 import { ratioFact, times } from '../lib/facts.js';
 import { chains, stats } from '../lib/state.js';
 import { some, wait } from '../lib/words.js';
 
-/** Only our Stellar run packs payments, so it is compared with a plain transfer on the other chains. */
-export const likeFor = (act) => (act === 'hits' ? 'send' : act);
+/** Packed payments and bursts are compared with a plain transfer on the other chains. */
+export const likeFor = (act) => (act === 'hits' ? 'send' : workOf(act));
 
 const FEWEST_RUNS = 3; // a chain needs this many before the headline names it
 const bySpeed = (a, b) => a.medianMs - b.medianMs;

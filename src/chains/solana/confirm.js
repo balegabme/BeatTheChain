@@ -25,8 +25,10 @@ export function listen(chain) {
     };
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data);
-      if (m.method === 'signatureNotification') subs.get(m.params.subscription)?.(m.params.result.value.err);
-      else if (waiting.has(m.id) && m.result !== undefined) {
+      if (m.method === 'signatureNotification') {
+        const { context, value } = m.params.result;
+        subs.get(m.params.subscription)?.(value.err, context.slot);
+      } else if (waiting.has(m.id) && m.result !== undefined) {
         subs.set(m.result, waiting.get(m.id));
         waiting.delete(m.id);
       }
@@ -53,14 +55,19 @@ export function listen(chain) {
   };
 }
 
-/** Resolves when the network marks the transaction as "confirmed". */
+const CHECK_MS = 700; // the socket is quicker, this is for the answers it misses
+const CHECK_MANY_MS = 2500; // the public node limits how often we may ask
+
+/** Resolves to the slot when the network marks the transaction as "confirmed". */
 export async function confirm(chain, { raw, hash }, mode) {
   mode.socket ??= listen(chain);
   await mode.socket.ready;
   let done = false;
   let failed = null;
+  let slot;
   let wake;
-  const hit = (err) => {
+  const hit = (err, at) => {
+    slot = at;
     failed = err;
     done = true;
     wake?.();
@@ -78,13 +85,13 @@ export async function confirm(chain, { raw, hash }, mode) {
       new Promise((r) => {
         wake = r;
       }),
-      sleep(700),
+      sleep(mode.many ? CHECK_MANY_MS : CHECK_MS),
     ]);
     if (done) break;
     try {
       const st = (await rpc(chain.rpc, 'getSignatureStatuses', [[hash]])).value[0];
-      if (st && (st.err || st.confirmationStatus !== 'processed')) hit(st.err);
-      else if (!st && i % 3 === 0)
+      if (st && (st.err || st.confirmationStatus !== 'processed')) hit(st.err, st.slot);
+      else if (!st && (mode.many || i % 3 === 0))
         await hand().catch((e) => {
           lastError = e;
         });
@@ -94,6 +101,7 @@ export async function confirm(chain, { raw, hash }, mode) {
   }
   if (!done) throw new Error(lastError?.message || 'No confirmation after 60 seconds');
   if (failed) throw new Error('A transaction failed on the chain');
+  return slot;
 }
 
 /** Sends one transaction outside a race and waits for it. */

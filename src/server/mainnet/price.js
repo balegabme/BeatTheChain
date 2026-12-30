@@ -1,5 +1,6 @@
 // What a run would cost on the main network of a chain. Only the simulated checkout uses it.
-import { maxTx } from '../../chains/util.js';
+import { workOf } from '../../chains/actions.js';
+import { txCount } from '../../chains/util.js';
 import { MAIN } from './networks.js';
 import { call } from './read.js';
 
@@ -62,7 +63,7 @@ export async function price(chain, action) {
   const [list, gasPrice] = await Promise.all([dollars(), chain.svm || chain.xlm ? 0n : gas()]);
   const usd = list[IDS[symbol]]?.usd;
   if (!usd) throw new Error('No price');
-  const base = { units: maxTx(chain), usd, decimals };
+  const base = { units: txCount(chain, action), usd, decimals };
   const sums = chain.xlm
     ? bill({
         ...base,
@@ -73,6 +74,11 @@ export async function price(chain, action) {
       })
     : chain.svm
       ? bill({ ...base, each: SOLANA.payment, transfer: SOLANA.payment, held: SOLANA.deposit })
-      : bill({ ...base, each: GAS[action] * gasPrice, transfer: GAS.send * gasPrice, margin: SAFETY });
+      : bill({
+          ...base,
+          each: GAS[workOf(action)] * gasPrice,
+          transfer: GAS.send * gasPrice,
+          margin: SAFETY,
+        });
   return { ...sums, symbol };
 }

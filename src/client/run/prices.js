@@ -1,8 +1,8 @@
 // What a run costs, in one form for the start page, the payment screen and the run.
-import { actionOf } from '../../chains/actions.js';
+import { actionOf, needsSetup } from '../../chains/actions.js';
 import { LAST_HIT_MS, RUN_MS } from '../../chains/engine.js';
-import { maxTx } from '../../chains/util.js';
-import { usual } from './speed.js';
+import { eachOf, txCount } from '../../chains/util.js';
+import { roundMs } from './speed.js';
 
 export const FEED_MS = 150; // in the packed race the page makes a payment this often
 
@@ -18,7 +18,8 @@ export async function readPrices(chain, act) {
 /** How many payments or actions a run will probably make. */
 export function expected(chain, act) {
   if (act === 'hits') return Math.floor(LAST_HIT_MS / FEED_MS) + 1;
-  return Math.min(maxTx(chain), Math.max(1, Math.floor(RUN_MS / usual(chain, act))));
+  const rounds = Math.max(1, Math.floor(RUN_MS / roundMs(chain, act)));
+  return Math.min(txCount(chain, act), eachOf(act) * rounds);
 }
 
 /**
@@ -51,7 +52,7 @@ export const testCost = (chain, act, quote, paid) => ({
   one: names(act).one,
   many: names(act).many,
   each: quote.usual.each,
-  otherName: act === 'send' || act === 'hits' ? 'Refund transfer' : 'Setup and refund',
+  otherName: needsSetup(act) ? 'Setup and refund' : 'Refund transfer',
   other: quote.usual.other,
   fee: quote.fee,
   paid,

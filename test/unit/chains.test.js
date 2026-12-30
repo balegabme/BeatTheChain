@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ACTIONS, can, fits } from '../../src/chains/actions.js';
+import { ACTIONS, can, fits, workOf } from '../../src/chains/actions.js';
 import { startOf } from '../../src/chains/engine.js';
 import { confirm } from '../../src/chains/evm/evm.js';
 import { CHAINS } from '../../src/chains/list.js';
@@ -10,7 +10,7 @@ import { build } from '../../src/chains/solana/transaction.js';
 import { beatOf } from '../../src/chains/stellar/ledger-beat.js';
 import * as stellar from '../../src/chains/stellar/stellar.js';
 import { decodeAddress, encodeAddress } from '../../src/chains/stellar/xdr.js';
-import { maxTx, median } from '../../src/chains/util.js';
+import { eachOf, maxTx, median, paceOf, txCount } from '../../src/chains/util.js';
 import { MAIN } from '../../src/server/mainnet/networks.js';
 
 test('median and run size', () => {
@@ -19,6 +19,16 @@ test('median and run size', () => {
   assert.equal(median([]), null);
   assert.equal(maxTx({ fastMs: 80 }), 120);
   assert.equal(maxTx({ fastMs: 6000 }), 4);
+});
+test('a burst is five transfers, paid for in full', () => {
+  const fast = { fastMs: 200 };
+  assert.equal(workOf('burst'), 'send');
+  assert.equal(eachOf('burst'), 5);
+  assert.equal(eachOf('send'), 1);
+  assert.equal(txCount(fast, 'burst'), 105); // a burst every 500 ms for 10 seconds, and one to spare
+  assert.equal(txCount(fast, 'send'), maxTx(fast));
+  assert.equal(paceOf({ svm: true }, 'burst'), 1500);
+  for (const chain of CHAINS) assert.notEqual(fits(chain, 'burst'), fits(chain, 'hits'), chain.name);
 });
 test('solana addresses and transactions', () => {
   // RFC 8032 test 1: a known secret and its public key.

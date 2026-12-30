@@ -2,6 +2,7 @@ node_modules/
 public/app.js
 public/stage-worker.js
 public/style.css
+public/chunks/
 data/
 cache/
 artifacts/

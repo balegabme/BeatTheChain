@@ -29,8 +29,7 @@ const FEE = 5000n; // lamports per signature
 const rentMin = async (chain) => BigInt(await rpc(chain.rpc, 'getMinimumBalanceForRentExemption', [0]));
 const tokenRent = async (chain) => BigInt(await rpc(chain.rpc, 'getMinimumBalanceForRentExemption', [165]));
 
-export async function quote(chain, _address, action = 'send') {
-  const n = maxTx(chain);
+export async function quote(chain, _address, action = 'send', n = maxTx(chain)) {
   const fee = BigInt(chain.feeWei ?? 0);
   // The wallet must keep a small minimum balance while it is in use. It comes back with the leftovers.
   let network = BigInt(n + 2) * FEE + (await rentMin(chain));

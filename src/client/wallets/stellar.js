@@ -1,10 +1,12 @@
-// Varial (formerly Freighter), the usual Stellar extension. It talks through window messages, which still carry its old name.
+// Stellar wallets. Varial (formerly Freighter) talks through window messages, which still carry its old name. We ask it
+// directly, because only then can the page wait for the switch to Test Net. The others come from Stellar Wallets Kit.
 import { balance, broadcast, draft, friendbot, sleep } from '../../chains/engine.js';
 import { b64 } from '../../chains/util.js';
 import { PASSPHRASE } from '../../chains/stellar/transaction.js';
 import { needCoins } from './need-coins.js';
 
-export const USUAL = 'Varial';
+const VARIAL = 'Varial';
+export const GET = [{ name: VARIAL, url: 'https://varialwallet.com' }];
 const ASK = 'FREIGHTER_EXTERNAL_MSG_REQUEST';
 const ANSWER = 'FREIGHTER_EXTERNAL_MSG_RESPONSE';
 const DETECT_MS = 1000;
@@ -39,11 +41,11 @@ async function testNet({ say, open }) {
     const { networkDetails: now } = await ask('REQUEST_NETWORK_DETAILS', {}, DETECT_MS).catch(() => ({}));
     if (!now?.networkPassphrase || now.networkPassphrase === PASSPHRASE) return;
     say(
-      `${USUAL} is on ${now.networkName || 'another network'}. Switch it to Test Net and the payment opens`,
+      `${VARIAL} is on ${now.networkName || 'another network'}. Switch it to Test Net and the payment opens`,
     );
     await sleep(1000);
   }
-  throw new Error(`${USUAL} is not on Test Net yet. Switch it there, then pay again.`);
+  throw new Error(`${VARIAL} is not on Test Net yet. Switch it there, then pay again.`);
 }
 /** The test network gives every new account free coins, so a wallet that was never used there can pay too. */
 async function openAccount(chain, account, say) {
@@ -61,25 +63,44 @@ async function openAccount(chain, account, say) {
   throw Object.assign(error, { needsCoins: true });
 }
 
-async function pay(chain, to, value, page) {
-  const { publicKey } = await ask('REQUEST_ACCESS');
-  if (!publicKey) throw new Error('The wallet shared no account.');
-  await testNet(page);
-  await openAccount(chain, publicKey, page.say);
-  await needCoins(chain, publicKey, value);
-  const transaction = await draft(chain, publicKey, to, value);
-  page.onAccount(publicKey);
-  page.say(`Approve the payment in ${USUAL}`);
-  const { signedTransaction } = await ask('SUBMIT_TRANSACTION', {
-    transactionXdr: b64(transaction),
-    networkPassphrase: PASSPHRASE,
-    accountToSign: publicKey,
-  });
-  if (!signedTransaction) throw new Error('The wallet did not sign.');
-  return broadcast(chain, signedTransaction);
-}
+const varial = {
+  name: VARIAL,
+  address: async () => (await ask('REQUEST_ACCESS')).publicKey,
+  ready: testNet,
+  async sign(transactionXdr, accountToSign, networkPassphrase) {
+    const question = { transactionXdr, networkPassphrase, accountToSign };
+    return (await ask('SUBMIT_TRANSACTION', question)).signedTransaction;
+  },
+};
+
+const payWith = (wallet) => async (chain, to, value, page) => {
+  try {
+    const from = await wallet.address();
+    if (!from) throw new Error('The wallet shared no account.');
+    await wallet.ready?.(page);
+    await openAccount(chain, from, page.say);
+    await needCoins(chain, from, value);
+    const transaction = await draft(chain, from, to, value);
+    page.onAccount(from);
+    // A browser opens one window per click, and the first click went to the question for the address.
+    if (wallet.website) await page.click(`Sign in ${wallet.name}`);
+    page.say(`Approve the payment in ${wallet.name}`);
+    const signed = await wallet.sign(b64(transaction), from, PASSPHRASE);
+    if (!signed) throw new Error('The wallet did not sign.');
+    return await broadcast(chain, signed);
+  } catch (e) {
+    throw e instanceof Error ? e : new Error(e?.message || 'The wallet refused.'); // the kit throws plain objects
+  }
+};
 
 export async function find() {
-  const found = await ask('REQUEST_CONNECTION_STATUS', {}, DETECT_MS).catch(() => null);
-  return found?.isConnected ? [{ name: USUAL, pay }] : [];
+  const [found, others] = await Promise.all([
+    ask('REQUEST_CONNECTION_STATUS', {}, DETECT_MS).catch(() => null),
+    import('./stellar-kit.js').then(({ kitWallets }) => kitWallets()).catch(() => []),
+  ]);
+  return [...(found?.isConnected ? [varial] : []), ...others].map((wallet) => ({
+    name: wallet.name,
+    website: wallet.website,
+    pay: payWith(wallet),
+  }));
 }

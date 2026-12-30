@@ -1,10 +1,11 @@
+import { workOf } from './actions.js';
 import { describe } from './evm/describe.js';
 import * as evm from './evm/evm.js';
 import * as stellar from './stellar/stellar.js';
 import { HITS_RUN_MS, LAST_HIT_MS, LEDGER_MS, SEND_AT, START_AFTER, beat } from './stellar/ledger-beat.js';
 import { MAX_OPS } from './stellar/transaction.js';
 import * as svm from './solana/solana.js';
-import { RUN_MS, median, sleep } from './util.js';
+import { RUN_MS, eachOf, median, paceOf, sleep, txCount } from './util.js';
 export { LAST_HIT_MS, RUN_MS, median, sleep };
 /** How long a run lasts. Stellar closes a ledger every 5 seconds, so its packed payments get more time. */
 export const runMs = (action) => (action === 'hits' ? HITS_RUN_MS : RUN_MS);
@@ -14,7 +15,8 @@ export const addressOf = (chain, key) => kind(chain).address(key);
 export const isAddress = (chain, a) => kind(chain).isAddress(a);
 export const isHash = (chain, h) => kind(chain).isHash(h);
 export const balance = (chain, a) => kind(chain).balance(chain, a);
-export const quote = (chain, a, action = 'send') => kind(chain).quote(chain, a, action);
+export const quote = (chain, a, action = 'send') =>
+  kind(chain).quote(chain, a, workOf(action), txCount(chain, action));
 export const send = (chain, key, to, value, data) => kind(chain).send(chain, key, to, value, data);
 /** Solana and Stellar: a payment for the player's wallet to sign, as bytes. */
 export const draft = (chain, from, to, value) => kind(chain).draft(chain, from, to, value);
@@ -24,7 +26,7 @@ export async function verify(chain, hashes, action = 'send') {
   // The node that answers may be a few blocks behind.
   for (let i = 0; ; i++) {
     try {
-      return await kind(chain).verify(chain, hashes, action);
+      return await kind(chain).verify(chain, hashes, workOf(action));
     } catch (e) {
       if (i === 5) throw e;
       await sleep(1000);
@@ -39,6 +41,7 @@ export const blockMs = (chain) => kind(chain).blockMs(chain);
  * What one race shares between its transactions. prepare() makes it and each kind of chain fills in its part.
  * @typedef {object} Mode
  * @property {boolean} sync EVM: the server can answer with the receipt right away
+ * @property {boolean} many several transactions go out at once
  * @property {string} [setup] hash of the transaction that readied the wallet
  * @property {{ready: Promise, on: Function, close: Function}} [socket] Solana: the open connection
  * @property {number} [closed] Stellar hits: when a ledger last closed, on the performance.now() clock
@@ -52,34 +55,59 @@ export const blockMs = (chain) => kind(chain).blockMs(chain);
 export async function prepare(chain, key, q, action = 'send') {
   /** @type {Mode} */
   const mode = { sync: true };
-  return { mode, txs: await kind(chain).prepare(chain, key, q, mode, action) };
+  mode.many = eachOf(action) > 1;
+  const txs = await kind(chain).prepare(chain, key, q, mode, workOf(action));
+  return { mode, txs, each: eachOf(action), pace: paceOf(chain, action) };
 }
 
 /** Closes the connection of a race that will not start, or has ended. */
 export const release = ({ mode }) => mode.socket?.close();
 
-/** One transaction at a time: send, wait until confirmed, send the next. */
-export async function race(chain, { txs, mode }, on = {}) {
+/**
+ * Sends `each` transactions at the same moment, waits until all are confirmed, and sends the next ones, but not
+ * sooner than `pace` ms after the last. `on.confirmed` is called once per block.
+ */
+export async function race(chain, { txs, mode, each = 1, pace = 0 }, on = {}) {
   const waits = [];
   const hashes = [];
   const start = performance.now();
   let inTime = 0;
   let error = null;
-  for (const tx of txs) {
+
+  /** Reports the answers from one block, in the order the transactions were sent. */
+  function seal(answers, sent) {
+    if (!answers.length) return;
+    const last = answers.at(-1).at;
+    answers.sort((a, b) => a.i - b.i);
+    for (const { at, hash } of answers) {
+      waits.push(Math.round((at - sent) * 10) / 10);
+      hashes.push(hash);
+      if (at - start <= RUN_MS) inTime++;
+    }
+    const { hash } = answers[0];
+    on.confirmed?.(last - start, { hash, ms: last - sent, n: hashes.length, count: answers.length });
+  }
+
+  for (let next = 0; next < txs.length && !error; next += each) {
     const sent = performance.now();
     if (sent - start >= RUN_MS) break;
-    on.sent?.(sent - start);
-    try {
-      await kind(chain).confirm(chain, tx, mode);
-    } catch (e) {
-      error = e.message;
-      break;
-    }
-    const done = performance.now();
-    waits.push(Math.round((done - sent) * 10) / 10);
-    hashes.push(tx.hash);
-    if (done - start <= RUN_MS) inTime++;
-    on.confirmed?.(done - start, { hash: tx.hash, ms: done - sent, n: hashes.length });
+    const group = txs.slice(next, next + each);
+    on.sent?.(sent - start, group.length);
+    let block;
+    let answers = [];
+    let first;
+    const all = group.map(async (tx, i) => {
+      const landedIn = await kind(chain).confirm(chain, tx, mode, i ? first : undefined);
+      const at = performance.now();
+      if (landedIn !== block) seal(answers.splice(0), sent);
+      block = landedIn;
+      answers.push({ i, at, hash: tx.hash });
+    });
+    first = all[0];
+    const failed = (await Promise.allSettled(all)).find((r) => r.reason);
+    seal(answers, sent);
+    error = failed?.reason.message ?? null;
+    await sleep(Math.max(0, sent + pace - performance.now()));
   }
   release({ mode });
   return { waits, hashes, confirmed: inTime, medianMs: median(waits), error };

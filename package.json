@@ -9,7 +9,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "esbuild app=src/client/app.js stage-worker=src/client/stage/worker.js style=src/client/styles/index.css --bundle --minify --format=esm --outdir=public",
+    "build": "esbuild app=src/client/app.js stage-worker=src/client/stage/worker.js style=src/client/styles/index.css --bundle --splitting --minify --format=esm --chunk-names=chunks/[hash] --outdir=public",
     "start": "npm run build && node src/server/index.js",
     "test": "node --test test/unit/*.test.js",
     "test:chain": "npm run compile && node test/chain/local.js",
@@ -23,6 +23,7 @@
     "viem": "^2.58.15"
   },
   "devDependencies": {
+    "@creit.tech/stellar-wallets-kit": "2.8.0",
     "esbuild": "^0.28.2",
     "hardhat": "^2.30.0"
   }

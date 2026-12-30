@@ -3,6 +3,8 @@ import { columns, drawWall, mixText, units } from './block-wall.js';
 import { txUrl } from '../../chains/list.js';
 import { stage } from '../stage/stage.js';
 
+const FEW = 5; // up to this many of the player's transactions share one picture with everybody else's
+const QUIET = 10; // a block with fewer transactions says little about the size of a block
 const REST_MS = 220; // the mouse has to rest on a block this long before it is loaded
 
 const nounOf = (chain) => (chain.xlm ? 'operation' : 'transaction');
@@ -58,16 +60,18 @@ function blockReader(chain) {
   };
 }
 
-/** Says how much of the block is the player's. `places` are their positions in it. */
-function shareText(block, places, noun, main) {
-  const own = places.length;
+const ownsFew = (n) => n <= FEW;
+
+/** Says how much of the block is the player's. `own` is how many transactions or operations that is. */
+function shareText(block, own, noun, main) {
   const others = block.count - own;
+  if (ownsFew(own))
+    return `<b>${own} of ${count(block.count)} ${noun}s in block ${count(block.number)} ${own === 1 ? 'is' : 'are'} yours.</b>`;
   let rest = 'Nobody else was in it.';
-  if (own === 1) rest = `It is number ${count(places[0] + 1)} in the block.`;
-  else if (others) rest = `${count(others)} came from others.`;
+  if (others) rest = `${count(others)} came from others.`;
   if (main && main.count > block.count * 1.5)
     rest += ` A recent block on the main network holds ${count(main.count)}.`;
-  return `<b>${own} of ${count(block.count)} ${noun}s ${own === 1 ? 'is' : 'are'} yours.</b> ${rest}`;
+  return `<b>${own} of ${count(block.count)} ${noun}s are yours.</b> ${rest}`;
 }
 
 /** The blocks a real run landed in. Returns a function that shows the block of transaction `i`. */
@@ -78,31 +82,67 @@ export function ownBlocks(el, chain, hashes) {
   let wanted = 0;
   let shown = { first: 0, last: 0 }; // the player's transactions in the block on screen
   let block = null;
-  let main = null;
+  let main; // undefined while it loads, null when there is none
   let timer;
 
-  el.innerHTML = `<div><h2>Inside your block</h2><p class="lead" role="status">Reading it from the ${chain.net}</p>
+  el.innerHTML = `<div><h2>Inside your block</h2><p class="lead" role="status">Reading it from the test network</p>
     ${keyOf(true)}<p class="small">${brickNote(chain)} Point at a brick or tap it to read it.</p>
     <div class="row"><button id="earlier" disabled>Earlier block</button><button id="later" disabled>Next block</button></div></div>
     <div class="pair"><figure class="cube"></figure><figure class="cube"></figure></div>`;
+  const pair = el.querySelector('.pair');
   const [ownFigure, mainFigure] = el.querySelectorAll('figure');
   const text = el.querySelector('.lead');
   const earlier = el.querySelector('#earlier');
   const later = el.querySelector('#later');
 
-  const draw = () => {
-    const cols = columns(block ? units(block.marks) : 1, main ? units(main.marks) : 1);
-    if (main) drawWall(mainFigure, main, { title: `Main network ${count(main.number)}`, cols, noun });
-    if (!block) return;
+  const isMine = (hash) => indexOf.has(hash);
+  const href = (hash) => (isMine(hash) ? txUrl(chain, hash) : null);
+
+  /** One picture: the block itself, or a fuller one from the main network with the player's bricks added. */
+  const drawOne = (own) => {
+    const added = main && block.count < QUIET && main.count >= QUIET;
+    const picture = added
+      ? {
+          ...main,
+          count: main.count + own.length,
+          marks: main.marks.toSpliced(main.marks.length >> 1, 0, ...own),
+        }
+      : block;
+    drawWall(ownFigure, picture, {
+      title: added
+        ? `Main network ${count(main.number)}, yours added`
+        : `${chain.net} ${count(block.number)}`,
+      cols: Math.min(60, Math.round(columns(units(picture.marks)) * 1.35)),
+      noun,
+      mine: isMine,
+      href: added ? href : (hash) => txUrl(chain, hash),
+    });
+    if (added)
+      text.insertAdjacentHTML(
+        'beforeend',
+        ` The test network is quiet, so the picture is a recent main network block with yours added.`,
+      );
+  };
+  /** The player's block next to one from the main network, in the same scale. */
+  const drawPair = () => {
+    const cols = columns(units(block.marks), main ? units(main.marks) : 1);
     drawWall(ownFigure, block, {
       title: `Yours, ${chain.net} ${count(block.number)}`,
       cols,
       noun,
-      mine: (hash) => indexOf.has(hash),
+      mine: isMine,
       href: (hash) => txUrl(chain, hash),
     });
-    const places = block.marks.flatMap((m, i) => (indexOf.has(m[2]) ? [i] : []));
-    text.innerHTML = shareText(block, places, noun, main);
+    if (main) drawWall(mainFigure, main, { title: `Main network ${count(main.number)}`, cols, noun });
+  };
+  const draw = () => {
+    if (!block || main === undefined) return;
+    const own = block.marks.filter((m) => isMine(m[2]));
+    const one = ownsFew(own.length) || !main;
+    pair.classList.toggle('one', one);
+    text.innerHTML = shareText(block, own.length, noun, main);
+    if (one) drawOne(own);
+    else drawPair();
   };
   const setShown = (first, last) => {
     shown = { first, last };
@@ -131,9 +171,8 @@ export function ownBlocks(el, chain, hashes) {
   earlier.onclick = () => show(shown.first - 1);
   later.onclick = () => show(shown.last + 1);
   stage.traffic(chain.id).then((traffic) => {
-    main = traffic?.block ?? null;
-    if (!main) mainFigure.remove();
-    else if (el.isConnected) draw();
+    main = traffic?.block?.marks.length ? traffic.block : null;
+    if (el.isConnected) draw();
   });
   show(0);
   // Moving along the picture above chooses blocks too.
