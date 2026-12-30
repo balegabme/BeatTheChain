@@ -5,7 +5,7 @@
 - Every kind of run sends many transactions. A single one says little about a chain, and a burst is closer to what an app does.
 - One chain per run, one score. Earlier runs and other chains are shown afterwards.
 - Every run gets a temporary wallet. Its key never leaves the browser, and unused coins go back at the end.
-- The page makes the payments and keys only add more. An early version was a typing contest against the chain, and it was no fun because the chain always lost.
+- The page makes the payments and keys only add more.
 - On Stellar the page adds one every 150 ms for 12.4 of its 15 seconds. That fills three ledgers and leaves nothing waiting for a fourth.
 - Runs are compared with runs of the same kind. Stellar's time includes the wait to be packed, and the start page says so.
 - Bursts of five are at least 500 ms apart, 1.5 seconds on Solana and 2 on Sei, because the free public nodes turn away faster senders.
@@ -42,7 +42,7 @@
 
 ## Other chains
 
-- Game moves, swaps and mints on EVM chains go through `contracts/Arena.sol`, at 0xAb3D1609Dce448b71459676450A480444C3D133C on eight testnets. It has no owner and no audit, and its source is not verified on the explorers.
+- Game moves, swaps and mints on EVM chains go through `contracts/Arena.sol`, at 0xAb3D1609Dce448b71459676450A480444C3D133C on eight testnets. It has no owner.
 - The address comes from the compiled bytecode (CREATE2), so any edit to Arena.sol means a new deployment.
 - Solana swaps use the existing SPL Token Swap program with a test pool. The game move is a small token payment plus a memo.
 - MegaETH asks apps not to run a faucet, so the page sends you to the official one.
@@ -50,11 +50,3 @@
 - RISE's gas price can jump thousands of times within seconds, so a run there always gets at least 0.000002 ETH.
 - Optimism's official RPC is fast but drops transactions now and then. The app resends and falls back to a second RPC, which answers once per block.
 - Monad charges for the gas limit, so its faucet runs dry first.
-
-## Before a real launch
-
-- Test paying with real wallets, and add WalletConnect for phones. It needs a project ID from Reown.
-- Host it, and keep the results and the free-run counts in a database.
-- Pay for one RPC per chain and test it under load.
-- Serve the typeface ourselves. Google Fonts sees every visitor's IP address.
-- Save the region of a run, because distance changes the wait.

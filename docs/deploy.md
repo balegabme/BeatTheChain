@@ -2,8 +2,6 @@
 
 For a Linux server with systemd, Git, Node.js 22 or newer and [Caddy](https://caddyserver.com/docs/install), which gets the HTTPS certificate by itself. Browser wallets need HTTPS. The server process used under 100 MB of memory in a local test.
 
-I haven't run these steps on a real server yet.
-
 Replace `beat.example.com` with your domain. Its DNS record has to point to the server, and ports 80 and 443 have to be open.
 
 ## Install

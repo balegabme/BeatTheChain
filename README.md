@@ -6,7 +6,7 @@ See how long a blockchain makes you wait. Pick a chain, press start, and your br
 
 ## Why
 
-Chains advertise transactions per second. Users only notice how long their own payment takes, so that's what this measures. It's useful if you're picking a chain for a payment app or a game.
+Chains advertise transactions per second. Users only notice how long their own payment takes, so that's what this measures. It's for developers picking a chain for a payment app or a game.
 
 | Arbitrum | Base | Optimism | Monad | Sei | RISE | Solana | Stellar | Ethereum |
 |---|---|---|---|---|---|---|---|---|
@@ -28,7 +28,7 @@ Runs on testnet: [payments](https://stellar.expert/explorer/testnet/tx/2d0be2914
 
 "Simulate" is a demo of a paid run. It sends and charges nothing.
 
-## Install
+## How to run
 
 You need Node.js 22 or newer.
 

@@ -57,7 +57,7 @@ const QUESTIONS = [
   [
     'Which chains can do a real run?',
     () =>
-      `${names(false)}. For ${names(true)} we have no test coins yet. There you can simulate a run, or claim test coins and pay with your own wallet.`,
+      `${names(false)}. For ${names(true)} the faucet has no coins. There you can simulate a run, or claim test coins and pay with your own wallet.`,
   ],
   [
     'Which wallets work?',
