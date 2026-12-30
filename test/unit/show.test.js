@@ -75,6 +75,16 @@ test('a run at another speed than the start page does not stop the picture', () 
   assert.ok(drawn.some((r) => r.color === RED));
 });
 
+test('a window without width does not stop the picture', () => {
+  const { tell, play, drawn } = start({ interval: 400 });
+  tell('traffic', { data: traffic(60) });
+  tell('size', { width: 1, height: 800, dpr: 1 });
+  play(1);
+  tell('size', { width: 1200, height: 800, dpr: 1 });
+  play(1);
+  assert.ok(drawn.some((r) => r.color === RED));
+});
+
 test('sent payments stay loose until the block closes', () => {
   const { tell, play, drawn } = start({ interval: 5000, packs: true });
   tell('traffic', { data: traffic(60) });

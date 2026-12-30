@@ -13,6 +13,7 @@ const FADE_IN = 0.35;
 const ZOOM_OUT = 1.1;
 const OVER_WALL = 0.2; // share of the lane's height above a wall, where the player's payments wait
 const PRUNE_FROM = 200; // marks
+const MIN_WIDTH = 240; // a window can be almost 0 px wide for a moment, and no brick fits in that
 
 const easeInOut = (v) => {
   const x = clamp(v, 0, 1);
@@ -274,7 +275,7 @@ export function createShow(canvas, still) {
   /** What to do with each message from stage.js. */
   const on = {
     size({ width, height, dpr }) {
-      W = width;
+      W = Math.max(MIN_WIDTH, width);
       painter.resize(width, height, dpr);
       refit();
       if (cam?.frozen) {

@@ -1,7 +1,5 @@
 // Pays for a run with a wallet extension. Each kind of chain has its own way to find wallets and to ask them.
-import * as evm from './evm.js';
-import * as solana from './solana.js';
-import * as stellar from './stellar.js';
+// The code for each kind is loaded on the payment screen, so the start page stays light.
 
 /**
  * @typedef {object} Wallet
@@ -18,9 +16,29 @@ import * as stellar from './stellar.js';
  * @property {() => boolean} open whether the player is still on the payment screen
  */
 
-const kind = (chain) => (chain.svm ? solana : chain.xlm ? stellar : evm);
+const KINDS = {
+  evm: {
+    load: () => import('./evm.js'),
+    known: [
+      { name: 'MetaMask', url: 'https://metamask.io/download' },
+      { name: 'Rabby', url: 'https://rabby.io' },
+    ],
+  },
+  solana: {
+    load: () => import('./solana.js'),
+    known: [
+      { name: 'Phantom', url: 'https://phantom.com/download' },
+      { name: 'Solflare', url: 'https://solflare.com/download' },
+    ],
+  },
+  stellar: {
+    load: () => import('./stellar.js'),
+    known: [{ name: 'Varial', url: 'https://varialwallet.com' }],
+  },
+};
+const kind = (chain) => KINDS[chain.svm ? 'solana' : chain.xlm ? 'stellar' : 'evm'];
 
 /** @returns {Promise<Wallet[]>} the wallets in this browser that can pay on `chain` */
-export const walletsFor = (chain) => kind(chain).find();
+export const walletsFor = async (chain) => (await kind(chain).load()).find();
 /** Well-known wallets for `chain`, as { name, url }. */
-export const walletsToGet = (chain) => kind(chain).GET;
+export const walletsToGet = (chain) => kind(chain).known;

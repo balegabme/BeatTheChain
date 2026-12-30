@@ -20,12 +20,12 @@ Open http://localhost:4180. On first start the server creates a Stellar testnet 
 There are three ways to run:
 
 - "Free run": the server pays with its test coins, once per hour on each chain. Stellar is the only chain it can fill by itself. On the others, send coins to the address that `npm run faucet` prints.
-- "Use my wallet": you pay with your own test coins and get back what the run didn't use. One button opens a list of the wallets in your browser. EVM extensions such as MetaMask and Rabby work, so do Solana ones that follow the Wallet Standard (Phantom, Solflare). On Stellar the list has Varial (formerly Freighter), Rabet, Hana, Klever, xBull and Albedo, and the last two need no extension. An EVM wallet that doesn't know the test network is asked to add it. Varial has to be switched to Test Net by hand, so the page waits for you to do it.
+- "Use my wallet": you pay with your own test coins and get back what the run didn't use. One button opens a list of the wallets in your browser. EVM extensions such as MetaMask and Rabby work, so do Solana ones that follow the Wallet Standard (Phantom, Solflare). On Stellar the list has Varial (formerly Freighter), Rabet, Hana, Klever, xBull and Albedo, and the last two need no extension. An EVM wallet that doesn't know the test network is asked to add it. Varial has to be switched to Test Net by hand, so the page waits for you to do it. If you need coins, the start page links to a faucet for every test network.
 - "Simulate": a mock-up of a paid run. It needs no coins and works on every chain.
 
 The start page lists what a run would cost at main network prices. During the run the same list counts up with every confirmed transaction.
 
-Settings, all optional: `PORT`, `FREE_RUNS` (free runs per visitor, chain and hour, default 1) and `PROXIED=1` if the server sits behind a reverse proxy. Set `FREE_RUNS=20` if you want to try a lot in one go.
+Settings, all optional: `PORT`, `HOST` (default 127.0.0.1, use 0.0.0.0 on a server), `FREE_RUNS` (free runs per visitor, chain and hour, default 1) and `PROXIED=1` if the server sits behind a reverse proxy. Set `FREE_RUNS=20` if you want to try a lot in one go.
 
 The race runs in the browser, which also makes the keys and signs the transactions. The server is needed for the free runs because it holds the faucet keys. It also checks results on chain and stores them, and reads main network traffic and prices.
 
@@ -67,7 +67,7 @@ The closest tools I found are [Chain Derby](https://github.com/SmoothBot/chain-d
 - The red marks on the start page are a demo. During a real run each one is a payment on chain.
 - `src/server/first-results.jsonl` holds real runs from my laptop, most of them scripted. The usual waits describe my connection until more people run it, and some actions have only one run per chain.
 - The server checks payment counts on chain. It cannot check the timings, which come from the browser.
-- Varial is the only real wallet I have paid with, on Stellar testnet. The EVM and Solana payments were tested with stand-in extensions that sign with a real key. Rabet, Hana, Klever, xBull and Albedo come from [Stellar Wallets Kit](https://github.com/Creit-Tech/Stellar-Wallets-Kit) and I haven't paid with any of them.
+- Varial is the only real wallet I have paid with, on Stellar testnet. The EVM and Solana wallets go through [wagmi](https://github.com/wevm/wagmi) and the [Wallet Standard](https://github.com/wallet-standard/wallet-standard) library. I tested those payments with stand-in extensions that sign with a real key. Rabet, Hana, Klever, xBull and Albedo come from [Stellar Wallets Kit](https://github.com/Creit-Tech/Stellar-Wallets-Kit) and I haven't paid with any of them.
 - Wallet apps on a phone don't connect, because that needs WalletConnect.
 - Solana has no NFT mint.
 - The layout was tested at phone sizes in a desktop browser. I haven't tried a real phone.
@@ -95,4 +95,4 @@ The faucet keys are created on first start and stay in `data/`, which git ignore
 
 [docs/how-it-works.md](docs/how-it-works.md) covers the timing and the files in more detail. [docs/decisions.md](docs/decisions.md) has the reasons behind the design.
 
-MIT licence.
+[MIT licence](LICENSE).

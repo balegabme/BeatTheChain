@@ -6,7 +6,6 @@ import { PASSPHRASE } from '../../chains/stellar/transaction.js';
 import { needCoins } from './need-coins.js';
 
 const VARIAL = 'Varial';
-export const GET = [{ name: VARIAL, url: 'https://varialwallet.com' }];
 const ASK = 'FREIGHTER_EXTERNAL_MSG_REQUEST';
 const ANSWER = 'FREIGHTER_EXTERNAL_MSG_RESPONSE';
 const DETECT_MS = 1000;

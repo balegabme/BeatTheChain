@@ -6,6 +6,7 @@ import { bars, gap, likeFor, unmeasured, usualWaits } from '../parts/compare.js'
 import { questionsList, stepsList } from './home-text.js';
 import { sampleBlock } from '../parts/block-view.js';
 import { costRows } from '../parts/cost-panel.js';
+import { faucetLink, faucetTile } from '../parts/faucet-link.js';
 import { showLeftovers } from '../parts/leftovers.js';
 import { nextFreeRuns } from '../run/free-run.js';
 import { ago, forget, mine } from '../run/my-runs.js';
@@ -55,6 +56,12 @@ const page = () => `<div class="screen home">
   <section class="band edge split" id="inside"></section>
   <section class="band edge split"><div><h2 id="board-name"></h2><div id="board-fact"></div></div><div id="board"></div></section>
   <section class="band edge"><h2>How a run works</h2><ol class="how">${stepsList()}</ol></section>
+  <section class="band edge" id="faucets"><h2>Get test coins</h2>
+    <p class="small">They are free. Each link opens the faucet of that network in a new tab.</p>
+    <div class="taps">${chains
+      .filter((c) => c.claim)
+      .map(faucetTile)
+      .join('')}</div></section>
   <section class="band edge split asks"><h2>Questions</h2><div>${questionsList()}</div></section>
   <footer><b>Beat the chain</b><span>Test networks only</span><span>${chains.length} chains</span><span class="keys"><kbd>←</kbd> <kbd>→</kbd> change chain, <kbd>M</kbd> sound</span><button id="top">Back to top</button></footer>`;
 
@@ -100,7 +107,8 @@ function showStart(chain, act) {
   button('#go', next ? `Next in ${minutes(next)}` : 'One every hour', !ready);
   $('#go').classList.toggle('main', ready);
   $('#go').parentElement.hidden = !free;
-  button('#wallet', real ? `Real run on ${chain.net}` : 'Only for plain transfers here', !real);
+  const wallet = button('#wallet', real ? '' : 'Only for plain transfers here', !real);
+  if (real && chain.claim) wallet.nextElementSibling.innerHTML = faucetLink(chain);
   const sim = button('#sim', 'Demo wallet, no charge');
   sim.classList.toggle('main', !ready);
   sim.parentElement.style.order = ready ? 0 : -1;

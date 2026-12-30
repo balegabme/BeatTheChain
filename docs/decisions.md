@@ -14,7 +14,8 @@
 ## Paying
 
 - One free run per hour is enough to try a chain, and a visitor can't empty the faucet with it. At most 200 free runs an hour go out per chain.
-- One wallet button and our own list behind it. RainbowKit needs React and only knows EVM wallets, and this page has Stellar and Solana too. EVM and Solana wallets announce themselves to the page, so they need no library.
+- One wallet button with one list behind it. Finding and connecting wallets is left to maintained libraries, because every wallet has its own bugs: wagmi (the part under RainbowKit) for EVM and the Wallet Standard library for Solana. RainbowKit itself needs React and only knows EVM wallets, so the list is ours.
+- The faucet links go to public faucets of each network. Some of them ask for coins on the main network, and the list says which.
 - For Stellar we load five wallet modules of Stellar Wallets Kit, pinned to one version, and only on the payment screen. Its own dialog isn't used. Varial has our own code, because the page has to wait for its network switch.
 - The price list counts a transaction once it is confirmed. The refund transfer and the platform fee are in it from the start, because they don't depend on the number of transactions.
 - Real runs show the fees in test coins, without dollars, because test coins have no price.

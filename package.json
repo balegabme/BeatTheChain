@@ -24,6 +24,8 @@
   },
   "devDependencies": {
     "@creit.tech/stellar-wallets-kit": "2.8.0",
+    "@wagmi/core": "3.6.10",
+    "@wallet-standard/app": "1.1.1",
     "esbuild": "^0.28.2",
     "hardhat": "^2.30.0"
   }

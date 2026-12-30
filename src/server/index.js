@@ -7,6 +7,7 @@ import { openResults } from './results.js';
 import { makeHandler } from './routes.js';
 
 const PORT = Number(process.env.PORT || 4180);
+const HOST = process.env.HOST || '127.0.0.1'; // 0.0.0.0 lets other machines in
 const DEV = process.env.DEV === '1'; // adds the local Hardhat chain
 const FREE_RUNS = Number(process.env.FREE_RUNS || 1); // per visitor, chain and hour
 const RESULTS =
@@ -21,4 +22,4 @@ const handler = makeHandler({
   faucet: makeFaucet(chains, { freeRuns: FREE_RUNS }),
   results: openResults(RESULTS, chains, { withFirst: !DEV }),
 });
-http.createServer(handler).listen(PORT, '127.0.0.1', () => console.log(`http://localhost:${PORT}`));
+http.createServer(handler).listen(PORT, HOST, () => console.log(`http://localhost:${PORT}`));

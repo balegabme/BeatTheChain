@@ -29,7 +29,7 @@
  * @property {string} [explorerEnds] the day that site closes
  * @property {boolean} [ownView] that site is unreliable or closing, so links open our own transaction page first
  * @property {string} claim public faucet
- * @property {string} [claimNote]
+ * @property {string} [claimNote] what that faucet asks for, in a few words
  * @property {boolean} [ownFaucet] false where the chain asks apps not to run a faucet
  */
 
@@ -72,9 +72,8 @@ export const CHAINS = [
     fastMs: 200,
     opStack: true,
     explorer: 'https://base-sepolia.blockscout.com/tx/',
-    claim: 'https://www.alchemy.com/faucets/base-sepolia',
-    claimNote:
-      'It only accepts addresses with some Ethereum mainnet history, so claim to your own wallet and send the coins on.',
+    claim: 'https://docs.base.org/base-chain/network-information/network-faucets',
+    claimNote: 'Several to choose from',
   },
   {
     id: 10143,
@@ -111,8 +110,7 @@ export const CHAINS = [
     fastMs: 200,
     explorer: 'https://arbitrum-sepolia.blockscout.com/tx/',
     claim: 'https://www.alchemy.com/faucets/arbitrum-sepolia',
-    claimNote:
-      'It only accepts addresses with some Ethereum mainnet history, so claim to your own wallet and send the coins on.',
+    claimNote: 'Needs some ETH on mainnet',
   },
   {
     id: 11155420,
@@ -125,9 +123,8 @@ export const CHAINS = [
     fastMs: 200,
     opStack: true,
     explorer: 'https://sepolia-optimism.etherscan.io/tx/',
-    claim: 'https://www.alchemy.com/faucets/optimism-sepolia',
-    claimNote:
-      'It only accepts addresses with some Ethereum mainnet history, so claim to your own wallet and send the coins on.',
+    claim: 'https://docs.optimism.io/app-developers/tools/build/faucets',
+    claimNote: 'Several to choose from',
   },
   {
     id: 11155111,
@@ -190,6 +187,7 @@ export const CHAINS = [
     blockMs: 450,
     explorer: 'https://testnet.bscscan.com/tx/',
     claim: 'https://www.bnbchain.org/en/testnet-faucet',
+    claimNote: 'Needs 0.002 BNB on mainnet',
   },
   {
     id: 80002,
@@ -216,6 +214,7 @@ export const CHAINS = [
     blockMs: 1000,
     explorer: 'https://sepolia.uniscan.xyz/tx/',
     claim: 'https://faucet.quicknode.com/unichain/sepolia',
+    claimNote: 'Needs some ETH on mainnet',
   },
   {
     id: 50312,
@@ -228,7 +227,7 @@ export const CHAINS = [
     fastMs: 100,
     blockMs: 100,
     explorer: 'https://shannon-explorer.somnia.network/tx/',
-    claim: 'https://testnet.somnia.network',
+    claim: 'https://explorer.testnet.somnia.network/faucet',
   },
   {
     id: 80069,
@@ -254,6 +253,7 @@ export const CHAINS = [
     blockMs: 3800,
     explorer: 'https://sepolia.lineascan.build/tx/',
     claim: 'https://docs.linea.build/network/build/get-testnet-eth',
+    claimNote: 'Several to choose from',
   },
 ];
 export const LOCAL = {

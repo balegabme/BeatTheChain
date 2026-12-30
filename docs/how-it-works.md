@@ -44,7 +44,7 @@ Every run has its own temporary key, made in the browser. What differs is who pu
 
 For a free run the page asks the server, which checks the limit and sends the coins from its faucet. If the gas price rises before the start, the same run can get two more payments without using up another free run. A chain whose faucet holds less than two runs is shown without a free run.
 
-With your own wallet you pick one from a list. EVM wallets are found through EIP-6963 and send the payment themselves. Solana wallets (Wallet Standard) and Stellar wallets only sign, and the page sends the signed transaction to the test network, so it can't go to the wrong one.
+With your own wallet you pick one from a list. wagmi finds the EVM wallets (EIP-6963), and they send the payment themselves. Solana wallets (Wallet Standard) and Stellar wallets only sign, and the page sends the signed transaction to the test network, so it can't go to the wrong one.
 
 An EVM wallet has to be on the test network before it pays. The page asks it to switch, offers to add the network if the wallet doesn't know it, and checks the chain ID again before asking for the payment. If the wallet refuses, the page shows the RPC address, chain ID and coin to type in. Varial has no such request, so the page waits up to three minutes for you to switch it to Test Net. A Stellar account that is new there gets free coins from Friendbot first.
 

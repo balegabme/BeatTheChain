@@ -58,7 +58,7 @@ export const stage = {
     watch.disconnect();
     const el = document.querySelector('#app .lane');
     // Anything above the lane that changes height moves it.
-    const above = el ? el.parentElement.querySelectorAll('.hero, .under, .lead, .row') : [];
+    const above = el ? el.parentElement.querySelectorAll('.hero, .under, .lead, .row, .err, #claim') : [];
     for (const e of el ? [el, ...above] : []) watch.observe(e);
     post({ type: 'hide', hide: !el });
     measure();
