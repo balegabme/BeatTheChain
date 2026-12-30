@@ -77,23 +77,24 @@ export function closeWall(wall, at, marks, size) {
     size,
   );
   layOnTop(wall, mine);
-  wall.unit = wall.wide && Math.min(size.unit * 1.5, ((at - wall.from) * FILLED) / wall.wide);
+  wall.unit = wall.wide && ((at - wall.from) * FILLED) / wall.wide;
 }
 
-/** Lays the player's marks in rows on top of the finished wall. */
+/** Lays the player's marks on top of the finished wall. Every row is as wide as the wall. */
 function layOnTop(wall, mine) {
   if (!mine.length) return;
-  wall.wide = Math.max(wall.wide, Math.min(mine.length, STRIP * 3));
-  const each = clamp(Math.floor(wall.wide / mine.length), 1, 2);
-  const inRow = Math.floor(wall.wide / each);
-  const { rows } = wall;
+  if (wall.wide < STRIP) wall.wide = Math.max(wall.wide, Math.min(mine.length, STRIP * 3)); // hardly any traffic
+  const lines = Math.ceil(mine.length / wall.wide);
+  const below = wall.rows;
   mine.forEach((m, i) => {
-    m.bw = m.w > STRIP ? wall.wide : each;
-    m.bx = m.w > STRIP ? 0 : (i % inRow) * each;
-    m.by = rows + Math.floor(i / inRow);
+    const line = i % lines;
+    const inRow = Math.ceil((mine.length - line) / lines);
+    m.bw = wall.wide / inRow;
+    m.bx = Math.floor(i / lines) * m.bw;
+    m.by = below + line;
     m.bh = 1;
-    wall.rows = Math.max(wall.rows, m.by + 1);
   });
+  wall.rows = below + lines;
 }
 
 /** Lays a wall again after the size of the bricks has changed. */

@@ -44,7 +44,7 @@ You can also run plain transfers, game moves (a data entry), token swaps (a path
 
 Transactions on testnet:
 
-- [The run in the picture](https://stellar.expert/explorer/testnet/tx/60e3686a20a01ccdcf4eb951710ae3ae5d6a20c180030366967640fd7af037d1), second of its three transactions, 33 payments
+- [The run in the picture](https://stellar.expert/explorer/testnet/tx/2d0be291454c335405eb11c5583ffb66d47c65073dd301027665ce43b375fe9a), second of its three transactions, 33 payments
 - [Scripted run](https://stellar.expert/explorer/testnet/tx/756bf4b3e88adb723c7643f6c8e606247f97a50b7e108a216235209a461c7fa4)
 - [Transfer](https://stellar.expert/explorer/testnet/tx/a60e5e02ae01799cc08c5a46a95ec1e439033b4ac27b15cec1dc814bf843f527), [game move](https://stellar.expert/explorer/testnet/tx/499a34800055dc7c77e02cbea9f87e9830299c65bb515724b569d8e6e809403b), [swap](https://stellar.expert/explorer/testnet/tx/c7af41894d045550fb1dc641cd284abc4490264bc1e26832e847ec65632ad4aa), [NFT mint](https://stellar.expert/explorer/testnet/tx/6ba265e03cfd8869d2f332e8538497f9767a81e90f90680a1e073948a491df6e), [pool opening](https://stellar.expert/explorer/testnet/tx/bd82d1852b26b40aaaff5bb93f99f977b604316ee8e4922c32ac485a986cdfd9)
 - [Account that receives the payments](https://stellar.expert/explorer/testnet/account/GB2FLC54FK5PUVF5KIRS4LF54HNXTKDRK5IDTP2HB55TVTHLSNWI3E2X)

@@ -238,6 +238,8 @@ export function createShow(canvas, still) {
       interval,
       ran,
       from,
+      packs,
+      opened,
       marks,
       blocks,
       fade,
@@ -296,8 +298,7 @@ export function createShow(canvas, still) {
       if (scene === 'race' || scene === 'wait') dropExamples();
     },
     begin() {
-      // A race of packed payments starts when the chain has just closed a block.
-      if (size?.slow && packs && T - opened > interval * 0.25) seal(T);
+      if (size?.slow) seal(T); // the first block of the run starts with the clock
       ran = true;
       from = T;
     },

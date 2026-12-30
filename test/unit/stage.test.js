@@ -25,10 +25,14 @@ test('a closed wall ends straight, with every payment of the player on top', () 
     const mine = Array.from({ length: 30 }, () => ({ w: 1, mine: true }));
     for (const m of theirs) addBrick(wall, m, size);
     closeWall(wall, 5, [...theirs, ...mine], size);
-    assert.ok(wall.unit * wall.wide <= 5, `${others}: no wider than the time it was open`);
-    for (const m of [...theirs, ...mine]) assert.ok(m.bx + m.bw <= wall.wide, `${others}: inside`);
+    assert.ok(Math.abs(wall.unit * wall.wide - 4.9) < 0.001, `${others}: as wide as the time it was open`);
+    for (const m of [...theirs, ...mine]) assert.ok(m.bx + m.bw <= wall.wide + 0.001, `${others}: inside`);
     const top = Math.max(...theirs.map((m) => m.by + m.bh));
     for (const m of mine) assert.ok(m.by >= top - 0.001, `${others}: on top`);
+    for (const row of new Set(mine.map((m) => m.by))) {
+      const width = mine.filter((m) => m.by === row).reduce((n, m) => n + m.bw, 0);
+      assert.ok(Math.abs(width - wall.wide) < 0.001, `${others}: rows as wide as the wall`);
+    }
     const places = new Set(mine.map((m) => `${m.bx} ${m.by}`));
     assert.equal(places.size, mine.length, `${others}: none hidden`);
   }

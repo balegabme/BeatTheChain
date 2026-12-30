@@ -16,7 +16,7 @@ const LOOSE = 'Your payments are waiting to be sent';
 const page = ({ packs, many, simulated, length }) => `<div class="pad screen">
   <div class="top"><p class="clock" aria-hidden="true"><b>0.0</b><small>s</small></p><aside class="cost" aria-label="Cost of this run"><dl></dl></aside></div>
   <div class="under"><p class="lead say" role="status">${packs ? 'Waiting for the next block to open' : 'Get ready'}</p>
-    <p class="lead tally"><b>0</b> ${many} confirmed${simulated ? ', simulated' : ''}</p></div>
+    <p class="lead tally"><b>0</b> <span>${many}</span> confirmed${simulated ? ', simulated' : ''}</p></div>
   <div class="lane"></div>
   <p class="meters">${packs ? `<span>${HOW} to add your own</span>` : '<span>Fastest <b id="quick"></b></span><span>Slowest <b id="slowest"></b></span>'}
     <span class="last">Time left <b id="left">${length / 1000} s</b></span></p>
@@ -130,6 +130,7 @@ export async function play(chain, runner, act, { expect, interval, startAt, simu
       board.set('#quick', wait(fastest));
       board.set('#slowest', wait(slowest));
       board.set('.tally b', String(landed));
+      if (!packs) board.set('.tally span', landed === 1 ? action.one : action.many);
       showCost();
       if (slow || t - printed > PRINT_MS) {
         board.time(ms, slow);

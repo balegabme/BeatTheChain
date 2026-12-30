@@ -29,6 +29,7 @@
 
 - Red means yours, apart from the main button. Everything else is black, white and grey.
 - Time runs from right to left, to scale. A mark is a transaction and its width is the work it does.
+- On slow chains your payments fill whole rows on top of the block, and the red line below is as long as the block was open. The usual wait is shorter for packed payments, because most of them are made while the block is already open. That number is the big one at the top.
 - `spanOf` and `fit` in layout.js pick the time on screen and the brick size, so blocks look full on chains from 0.2 to 12 seconds.
 - On fast chains the big number changes at most four times a second, so you can read it.
 - With reduced motion the marks don't fly and the picture moves twice a second.

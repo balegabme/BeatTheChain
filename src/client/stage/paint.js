@@ -153,8 +153,8 @@ export function createPainter(canvas) {
     g.globalAlpha = s.fade;
   }
 
-  /** The player's wait as a bracket below the ground, to the scale of the ruler. */
-  function bracket(left, right, base, ms) {
+  /** A red line below the ground, to the scale of the ruler, with its length in words. */
+  function bracket(left, right, base, label) {
     const width = right - left;
     g.fillStyle = RED;
     g.fillRect(left, base + 16, Math.max(2, width), 2.5);
@@ -162,8 +162,7 @@ export function createPainter(canvas) {
       g.fillRect(left, base + 11, 1.5, 12);
       g.fillRect(right - 1.5, base + 11, 1.5, 12);
     }
-    if (!ms) return;
-    const label = wait(ms);
+    if (!label) return;
     g.font = `700 15px ${FONT}`;
     const room = g.measureText(label).width + 14;
     if (width <= room + 16) return;
@@ -204,7 +203,10 @@ export function createPainter(canvas) {
       if (W > COUNTS_FROM && right > width) counts(b, right, width, roof - 10, s);
       g.globalAlpha = fade;
     }
-    if (b.sentAt !== null && b.mine) bracket(view.x(b.sentAt), x, base, b.ms);
+    if (b.sentAt !== null && b.mine) {
+      if (s.size.slow) bracket(left, right - gap, base, b.ms && lengthOf(b.at - b.from, s));
+      else bracket(view.x(b.sentAt), x, base, b.ms && wait(b.ms));
+    }
     const flash = 1 - age / Math.min(0.5, s.interval * 0.8);
     if (flash > 0 && !still && !cam.frozen) {
       g.globalAlpha = flash * fade;
@@ -214,14 +216,19 @@ export function createPainter(canvas) {
     }
   }
 
+  /** On a slow chain the line runs along the whole block. For packed payments that is longer than their usual wait. */
+  const lengthOf = (seconds, { packs }) => (packs ? 'Block ' : '') + wait(seconds * 1000);
+
   /** The wait of the payments that are on their way, up to this moment. */
-  function openWait({ scene, ran, marks: all, interval, view, cam, base }) {
+  function openWait(s) {
+    const { scene, ran, marks: all, interval, view, cam, base } = s;
     if (scene !== 'race' || !ran || interval <= 0.6) return;
     const loose = all.filter((m) => m.mine && !m.block);
     if (!loose.length) return;
+    if (s.size.slow) return bracket(view.x(s.opened), view.x(cam.end), base, lengthOf(cam.end - s.opened, s));
     const sent = loose.filter((m) => m.sent);
     const since = median((sent.length ? sent : loose).map((m) => m.t));
-    bracket(view.x(since), view.x(cam.end), base, (cam.end - since) * 1000);
+    bracket(view.x(since), view.x(cam.end), base, wait((cam.end - since) * 1000));
   }
 
   function now({ view: { R }, top, base }) {
