@@ -54,7 +54,7 @@ const walletWindow = (chain, prices, balance) =>
   `<header><b id="wallet-name">Demo wallet</b><span>Simulated</span></header>
   <p>Beat the chain asks for</p><p class="big">${coins(prices.total, prices)}</p><p class="small">${usd(prices.total, prices)}</p>
   <table class="bill">${row('Network', esc(chain.name))}${row('To', 'The wallet of this run')}${row('Network fee', coins(prices.transfer, prices))}
-    ${row('Balance now', coins(balance, prices))}${row('Balance after', coins(balance - prices.total - prices.transfer, prices))}</table>
+    ${row('Balance now', usd(balance, prices))}${row('Balance after', usd(balance - prices.total - prices.transfer, prices))}</table>
   <div class="row"><button id="no">Reject</button><button class="main" id="yes">Approve</button></div>`;
 
 /** Opens the demo wallet and resolves to whether the player approved. */

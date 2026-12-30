@@ -77,8 +77,9 @@ export async function fund(chain, act, how, go, why = '') {
       walletsFor(chain),
       how === 'free' ? askFaucet(chain, act) : null,
     ]);
-  } catch (e) {
-    return err(`Could not read ${chain.name}: ${e.shortMessage ?? e.message}`);
+  } catch {
+    if (open()) failed(chain, go, retry, `${chain.name} did not answer.`);
+    return;
   }
   if (!open()) return;
   $('#bill').innerHTML = bill(chain, act, q);

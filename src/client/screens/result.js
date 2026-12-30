@@ -2,7 +2,7 @@
 import { actionOf, can } from '../../chains/actions.js';
 import { txUrl } from '../../chains/list.js';
 import { packs } from '../../chains/util.js';
-import { esc, some, wait } from '../lib/words.js';
+import { esc, minutes, some, wait } from '../lib/words.js';
 import { coins, short } from '../lib/format.js';
 import { clearToasts } from '../lib/toast.js';
 import { setBoard } from '../lib/state.js';
@@ -11,6 +11,7 @@ import { card, hand } from '../parts/card.js';
 import { ownBlocks, sampleBlock } from '../parts/block-view.js';
 import { tags } from '../parts/tag.js';
 import { page } from './result-page.js';
+import { nextFreeRuns } from '../run/free-run.js';
 import { mine, remember, versus } from '../run/my-runs.js';
 import { giveBack } from '../run/run-wallets.js';
 import { sound } from '../sound/sound.js';
@@ -86,6 +87,7 @@ async function savePicture(button, { chain, act, action, out, packs, real, value
     waits: out.waits,
     note: packs ? `${some(out.landed ?? out.confirmed, action.one, action.many)} in ${sent}` : sent,
     simulated: !real,
+    stacks: packs ? out.counts : [],
   });
   const chainName = chain.name.toLowerCase().replace(/ /g, '-');
   const file = `${chainName}-${act}-${value}${unit}${real ? '' : '-simulated'}.png`;
@@ -140,6 +142,18 @@ async function refund(chain, wallet, { payFee, funded = 0n }) {
   again.disabled = false;
 }
 
+/** With no free run left, the button that starts another one makes room for the time of the next. */
+async function showNextFree(chain) {
+  const ms = (await nextFreeRuns())[chain.id];
+  if (!(ms > 0) || !$('#again')) return;
+  $('#again').hidden = true;
+  $('#back').classList.add('main');
+  $('.beside .row').insertAdjacentHTML(
+    'afterend',
+    `<p class="small">Next free run on ${chain.name} in ${minutes(ms)}.</p>`,
+  );
+}
+
 function noAnswer(chain, out, wallet, go) {
   show(`<div class="screen"><h1>${chain.name} did not answer</h1><p class="lead">${esc(out.error || 'No confirmation came back.')}</p>
     <p id="refund" class="small" role="status"></p><div class="row"><button class="main" id="again">Back to start</button></div></div>`);
@@ -182,6 +196,7 @@ export async function finish(chain, out, wallet, act, go, sim) {
   else $('#again').onclick = () => (real ? go.real(chain, act, wallet.how) : go.sim(chain, act));
   $('#save').onclick = (e) => savePicture(e.target, run);
   if (!real) return;
+  if (wallet.how === 'free') showNextFree(chain);
   // A run that broke off leaves out its slowest transaction, so it would make the chain look faster.
   if (!out.error) saveRun(run);
   await refund(chain, wallet, { payFee: out.confirmed > 0, funded: out.funded });

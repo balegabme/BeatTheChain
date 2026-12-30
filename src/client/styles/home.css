@@ -91,6 +91,12 @@
   font-size: 13.5px;
   font-variant-numeric: tabular-nums;
 }
+.picks.nets button:hover {
+  border-color: var(--ink);
+}
+.nets button[aria-pressed='false']:hover small {
+  color: var(--ink);
+}
 .picks.nets [aria-pressed='true'] {
   border-color: var(--ink);
   background: linear-gradient(var(--ink) 0 0) 0 0/100% 2px no-repeat;
@@ -208,11 +214,18 @@ kbd {
   stroke-width: 2;
 }
 .get {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   color: var(--ink);
   font-weight: 650;
+}
+/* A larger area for fingers. */
+.get::after {
+  content: '';
+  position: absolute;
+  inset: -4px -12px -14px;
 }
 .asks details {
   margin: 0;

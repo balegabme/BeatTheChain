@@ -1,4 +1,6 @@
 // How often something may happen in an hour, for one visitor and for one chain: a free run or a saved result.
+import { HttpError } from './http-error.js';
+
 const HOUR_MS = 3600_000;
 
 export function makeLimits({ perVisitor, perChain = Infinity, now = Date.now }) {
@@ -19,9 +21,9 @@ export function makeLimits({ perVisitor, perChain = Infinity, now = Date.now }) 
   /** Counts one use and returns a function that takes it back, for when it came to nothing. */
   function take(visitor, chainId) {
     const chain = `chain ${chainId}`;
-    if (wait(visitor)) throw new Error('You reached the limit for this hour');
+    if (wait(visitor)) throw new HttpError(429, 'You reached the limit for this hour');
     if (recent(chain).length >= perChain)
-      throw new Error('Too many visitors on this chain. Try again in an hour');
+      throw new HttpError(429, 'Too many visitors on this chain. Try again in an hour');
     const use = { at: now() };
     const both = [nameOf(visitor), chain];
     for (const who of both) used.set(who, [...recent(who), use]);

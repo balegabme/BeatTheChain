@@ -4,6 +4,7 @@ import path from 'node:path';
 import { ACTIONS, actionOf, can } from '../chains/actions.js';
 import { isHash, median, verify } from '../chains/engine.js';
 import { packs } from '../chains/util.js';
+import { HttpError } from './http-error.js';
 
 const FIRST_RESULTS = path.join(import.meta.dirname, 'first-results.jsonl');
 const LONGEST_WAIT_MS = 70_000;
@@ -45,8 +46,9 @@ export function wellFormed(run, chain) {
   );
 }
 
-/** `file` takes the new rows. `withFirst` adds our own runs, so a fresh copy has something to compare with. */
-export function openResults(file, chains, { withFirst }) {
+/** `file` takes the new rows. `withFirst` adds our own runs, so a fresh copy has something to compare with.
+ * `check` asks the chain whether the transactions happened. */
+export function openResults(file, chains, { withFirst, check = verify }) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const rows = readRows(file);
   const seen = new Set(rows.flatMap(hashesOf));
@@ -77,16 +79,16 @@ export function openResults(file, chains, { withFirst }) {
    */
   async function save(run) {
     const chain = chains.find((c) => c.id === run?.chainId);
-    if (!chain || !wellFormed(run, chain)) throw new Error('Bad result');
+    if (!chain || !wellFormed(run, chain)) throw new HttpError(400, 'Bad result');
     const { hashes, waits, action } = run;
     const [firstHash] = hashes;
-    if (hashes.some((h) => seen.has(h))) throw new Error('Already saved');
+    if (hashes.some((h) => seen.has(h))) throw new HttpError(400, 'Already saved');
     for (const h of hashes) seen.add(h); // before the first await, so sending it twice at once cannot store it twice
     const packed = packs(chain);
     let counted;
     try {
       const sample = packed ? hashes : [...new Set([firstHash, hashes[hashes.length >> 1], hashes.at(-1)])];
-      counted = await verify(chain, sample, action);
+      counted = await check(chain, sample, action);
     } catch (e) {
       for (const h of hashes) seen.delete(h);
       throw e;

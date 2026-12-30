@@ -30,7 +30,7 @@ function receipt({ chain, out, action, real, sim }) {
     ['Sending the rest back', both(-prices.transfer)],
     ['Platform fee', both(-prices.fee)],
     ['Back in your wallet', both(sim.back), 'sum'],
-    ['Demo balance', coins(sim.left, prices)],
+    ['Demo balance', usd(sim.left, prices)],
   ]);
 }
 
@@ -90,8 +90,8 @@ export function page(run) {
   const versusAll = compareRun(chain, out.medianMs, act, !real);
   const what = `Your ${action.many} were confirmed`;
   const lead = real
-    ? `<b>The usual wait for one ${action.one}.</b> Real transactions on ${label(chain)}.`
-    : `<b>The usual wait for one ${action.one}, simulated.</b> Nothing was sent.`;
+    ? `<b>Your usual wait for one ${action.one}.</b> Real transactions on ${label(chain)}.`
+    : `<b>Your usual wait for one ${action.one}, simulated.</b> Nothing was sent.`;
   const next = offerReal
     ? '<button class="main" id="real">Now with real test coins</button>'
     : `<button class="main" id="again">${real ? 'Run again' : 'Simulate again'}</button>`;

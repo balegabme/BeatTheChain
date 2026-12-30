@@ -1,5 +1,11 @@
 /* Upright screens */
 @media (max-aspect-ratio: 1/1) {
+  .home .cost dl {
+    min-height: 0;
+  }
+  .home .cost dl > :not(.work, .sum) {
+    display: none;
+  }
   h1 {
     font-size: min(15.2vw, 13vh);
   }
@@ -257,6 +263,40 @@
   .starts button.main {
     padding: 0 6px;
     font-size: 15px;
+  }
+}
+/* Keeps the headline on one line beside the bill for every chain name. */
+@media (min-width: 1800px) and (min-aspect-ratio: 1/1) {
+  .home h1 {
+    font-size: min(17vh, calc((100vw - 705px) / 8.6));
+  }
+}
+@media (max-height: 800px) and (min-aspect-ratio: 1/1) {
+  .home h1 {
+    font-size: min(8.5vw, 14vh);
+  }
+  .home .aside {
+    gap: 14px;
+  }
+  .home .lane {
+    min-height: 110px;
+    margin: 34px 0 52px;
+  }
+}
+/* A phone on its side */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .top .cost dl {
+    min-height: 0;
+  }
+  .top .cost dl > :not(.work, .sum) {
+    display: none;
+  }
+  .pad .lane {
+    min-height: 60px;
+    margin: 24px 0 64px;
+  }
+  .pad .meters {
+    padding-bottom: 14px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

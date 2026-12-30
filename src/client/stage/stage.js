@@ -8,7 +8,7 @@ try {
   const view = canvas.transferControlToOffscreen();
   const size = () => ({
     width: canvas.clientWidth || innerWidth,
-    height: innerHeight,
+    height: canvas.clientHeight || innerHeight,
     dpr: Math.min(devicePixelRatio || 1, 2),
   });
   worker.postMessage(
@@ -32,7 +32,13 @@ try {
   addEventListener('resize', resized);
   new ResizeObserver(resized).observe(canvas); // a scrollbar changes the width without a resize event
   still.addEventListener('change', () => post({ type: 'still', still: still.matches }));
-  document.addEventListener('visibilitychange', () => post({ type: 'visible', visible: !document.hidden }));
+  let inView = true;
+  const seenNow = () => post({ type: 'visible', visible: !document.hidden && inView });
+  document.addEventListener('visibilitychange', seenNow);
+  new IntersectionObserver((e) => {
+    inView = e.at(-1).isIntersecting;
+    seenNow();
+  }).observe(canvas);
   document.fonts.ready.then(() => measure());
 } catch {
   canvas.remove(); // the page works without the picture
@@ -43,6 +49,7 @@ const measure = () => {
   const el = document.querySelector('#app .lane');
   if (!el) return;
   const r = el.getBoundingClientRect();
+  canvas.style.height = `${Math.max(innerHeight, Math.ceil(r.bottom + scrollY) + 80)}px`; // the ruler is drawn below the lane
   post({ type: 'lane', y: r.top + scrollY, h: Math.max(60, r.height), edge: r.left });
 };
 const watch = new ResizeObserver(measure);
@@ -57,8 +64,11 @@ export const stage = {
   scene: (name, info = {}) => {
     watch.disconnect();
     const el = document.querySelector('#app .lane');
+    if (!el) canvas.style.height = '';
     // Anything above the lane that changes height moves it.
-    const above = el ? el.parentElement.querySelectorAll('.hero, .under, .lead, .row, .err, #claim') : [];
+    const above = el
+      ? el.parentElement.querySelectorAll('.hero, .under, .lead, .row, .err, #claim, #left')
+      : [];
     for (const e of el ? [el, ...above] : []) watch.observe(e);
     post({ type: 'hide', hide: !el });
     measure();

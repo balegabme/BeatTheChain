@@ -36,3 +36,9 @@
     pointer-events: none;
   }
 }
+@media (min-aspect-ratio: 1/1) {
+  /* Left of the bill, which is 400px wide. */
+  body:has(.fund) #toasts {
+    right: calc(var(--edge) + 424px);
+  }
+}

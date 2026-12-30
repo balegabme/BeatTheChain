@@ -89,6 +89,12 @@ export function traffic(id) {
       saved.delete(id);
       return null; // the page then shows only your own payments
     });
+  if (old) {
+    // The page gets the old answer right away, and the next one gets the new.
+    saved.set(id, { at: Date.now(), data: old.data });
+    data.then((fresh) => saved.set(id, { at: Date.now(), data: Promise.resolve(fresh) }));
+    return old.data;
+  }
   saved.set(id, { at: Date.now(), data });
   return data;
 }

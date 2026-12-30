@@ -4,7 +4,25 @@ const RED = '#dc2015';
 const SOFT = '#5f5f5f';
 const face = (weight, size, stretch) => `${weight} ${stretch} ${size}px Archivo, Arial, sans-serif`;
 
-export async function card({ chain, what, value, unit, waits, note, simulated }) {
+/** One stack of bricks per ledger, a brick for each payment in it. They stand on the line and end at `right`. */
+function drawStacks(g, stacks, right) {
+  const step = Math.min(92, 280 / stacks.length); // more would run into the text on the left
+  const width = step * 0.83;
+  const column = (width + 2) / 3;
+  const row = Math.min(20, 300 / Math.ceil(Math.max(...stacks) / 3));
+  g.fillStyle = RED;
+  g.font = face(700, Math.min(26, step * 0.45), 'normal');
+  g.textAlign = 'center';
+  stacks.forEach((count, i) => {
+    const x = right - width - (stacks.length - 1 - i) * step;
+    for (let k = 0; k < count; k++)
+      g.fillRect(x + (k % 3) * column, 570 - (Math.floor(k / 3) + 1) * row, column - 2, row - 2);
+    g.fillText(count, x + width / 2, 570 - Math.ceil(count / 3) * row - 12);
+  });
+  g.textAlign = 'left';
+}
+
+export async function card({ chain, what, value, unit, waits, note, simulated, stacks = [] }) {
   const c = document.createElement('canvas');
   const g = c.getContext('2d');
   const W = (c.width = 1200);
@@ -56,6 +74,7 @@ export async function card({ chain, what, value, unit, waits, note, simulated })
     g.fillText(note, W - 60, 424);
     g.textAlign = 'left';
   }
+  if (few && stacks.length) drawStacks(g, stacks, W - 60);
   if (!few)
     waits.forEach((v, i) => {
       const h = Math.max(4, (v / most) * 110);
@@ -64,6 +83,11 @@ export async function card({ chain, what, value, unit, waits, note, simulated })
     });
   g.fillStyle = INK;
   g.fillRect(60, 570, W - 120, 5);
+  if (!['localhost', '127.0.0.1'].includes(location.hostname)) {
+    g.fillStyle = SOFT;
+    g.font = face(500, 24, 'normal');
+    g.fillText(location.host, 60, 608);
+  }
   return new Promise((done) => c.toBlob(done, 'image/png'));
 }
 /** Opens the share sheet on phones that have one, and saves a file everywhere else. */

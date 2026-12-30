@@ -16,7 +16,10 @@ export async function startRun(chain, wallet, act, go, retry) {
   let txs;
   let funded;
   let cost;
-  $('#state').textContent = packs ? 'Listening for the next ledger' : 'Signing';
+  $('h1').textContent = 'Almost ready';
+  $('#state').textContent = packs
+    ? 'Watching a few blocks to get the timing right. This takes a few seconds'
+    : 'Signing';
   try {
     const address = addressOf(chain, wallet.key);
     let q;

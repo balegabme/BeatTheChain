@@ -54,7 +54,7 @@ test('the curve compares a run with the real earlier ones', () => {
   const who = { chain: 'Base', many: 'payments', sim: false };
   assert.match(curve(all, 190, who).text, /Faster than all of them/);
   assert.match(curve(all, 9000, who).chart, /off the chart/);
-  assert.match(curve(all.slice(0, 3), 190, who).head, /Too few/);
+  assert.match(curve(all.slice(0, 3), 190, who).head, /Your run and the earlier ones/);
   assert.equal(curve([], 190, who).chart, '');
   assert.ok(!/NaN/.test(curve([200, 200, 200, 200, 200], 200, who).chart));
 });

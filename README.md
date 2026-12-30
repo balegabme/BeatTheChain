@@ -8,11 +8,13 @@ See how long a blockchain makes you wait. Pick a chain, press start, and your br
 
 Chains advertise transactions per second. Users only notice how long their own payment takes, so that's what this measures. It's for developers picking a chain for a payment app or a game.
 
-| Arbitrum | Base | Optimism | Monad | Sei | RISE | Solana | Stellar | Ethereum |
-|---|---|---|---|---|---|---|---|---|
-| 0.23 s | 0.29 s | 0.31 s | 0.32 s | 0.51 s | 0.52 s | 0.80 s | 4.1 s | 11.7 s |
+| Arbitrum | Base   | Optimism | Monad  | Sei    | RISE   | Solana | Stellar | Ethereum |
+| -------- | ------ | -------- | ------ | ------ | ------ | ------ | ------- | -------- |
+| 0.23 s   | 0.29 s | 0.31 s   | 0.32 s | 0.51 s | 0.52 s | 0.80 s | 4.1 s   | 11.7 s   |
 
-Median wait for one payment on testnet, measured from one laptop.
+Median wait for one payment on testnet, measured from one laptop. Stellar's time includes the wait to be packed into the next ledger. From sending to confirmation it takes about 2 s.
+
+The page has 17 networks. Ten of them also do game moves, token swaps and NFT mints (no mints on Solana). The other seven only take payments from your own wallet.
 
 ## How it works
 
@@ -41,13 +43,15 @@ npm start
 
 Open http://localhost:4180 and press "Free run". Stellar works right away, because its faucet account fills itself. For the other chains, `npm run faucet` prints the addresses to fill and where to get test coins.
 
+You get one free run per chain and hour. Set `FREE_RUNS=20` for more.
+
 ```sh
 npm test                       # unit tests
 npm run test:chain             # contract runs on a local Hardhat chain
 npm run race -- stellar send   # one run from the command line
 ```
 
-`PORT` and `HOST` change the address, `FREE_RUNS` the free runs per visitor, chain and hour. To put it on a server, see [docs/deploy.md](docs/deploy.md).
+`PORT` and `HOST` change the address. To put it on a server, see [docs/deploy.md](docs/deploy.md).
 
 ## Code
 

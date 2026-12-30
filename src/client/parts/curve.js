@@ -79,8 +79,8 @@ export function curve(all, ms, { chain, many, sim }) {
     };
   if (n < ENOUGH)
     return {
-      head: 'Too few runs for a curve',
-      text: `${some(n, 'earlier run')} ${where} so far${each}. The curve appears at ${ENOUGH}.`,
+      head: n > 1 ? 'Your run and the earlier ones' : 'Your run and the earlier one',
+      text: `${some(n, 'earlier run')} ${where}${each}.`,
       chart,
     };
   return { ...judge(all, ms, where), chart };

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { CHAINS, LOCAL } from '../chains/list.js';
 import { makeFaucet } from './faucet.js';
 import { openResults } from './results.js';
+import { traffic } from './mainnet/traffic.js';
 import { makeHandler } from './routes.js';
 
 const PORT = Number(process.env.PORT || 4180);
@@ -22,4 +23,7 @@ const handler = makeHandler({
   faucet: makeFaucet(chains, { freeRuns: FREE_RUNS }),
   results: openResults(RESULTS, chains, { withFirst: !DEV }),
 });
-http.createServer(handler).listen(PORT, HOST, () => console.log(`http://localhost:${PORT}`));
+http.createServer(handler).listen(PORT, HOST, () => {
+  console.log(`http://localhost:${PORT}`);
+  traffic(CHAINS[0].id); // the first visitor sees this chain
+});

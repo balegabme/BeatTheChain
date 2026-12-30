@@ -10,6 +10,14 @@ export const show = (html) => {
   screen++;
   app.innerHTML = html;
   scrollTo(0, 0);
+  // A screen reader continues at the new headline. The first screen keeps the browser's own start.
+  if (screen > 1)
+    queueMicrotask(() => {
+      const h1 = $('h1');
+      if (!h1) return;
+      h1.tabIndex = -1;
+      h1.focus({ preventScroll: true });
+    });
   return screen;
 };
 /** Copies text, also on plain http pages, where the browser has no clipboard for us. Returns whether it worked. */

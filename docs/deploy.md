@@ -1,6 +1,6 @@
 # Running it on a server
 
-For a Linux server with systemd, Git, Node.js 22 or newer and [Caddy](https://caddyserver.com/docs/install), which gets the HTTPS certificate by itself. Browser wallets need HTTPS. The server process used under 100 MB of memory in a local test.
+For a Linux server with systemd, Git, Node.js 22 or newer and [Caddy](https://caddyserver.com/docs/install), which gets the HTTPS certificate by itself. Browser wallets need HTTPS. The server process used up to 125 MB of memory in a local test.
 
 Replace `beat.example.com` with your domain. Its DNS record has to point to the server, and ports 80 and 443 have to be open.
 
@@ -27,6 +27,7 @@ Save this as `/etc/systemd/system/beat.service`. Check the path of Node with `wh
     User=beat
     WorkingDirectory=/opt/beat/app
     Environment=PROXIED=1
+    Environment=SITE=https://beat.example.com
     ExecStart=/usr/bin/node src/server/index.js
     Restart=always
 
@@ -44,6 +45,7 @@ Then start it:
 Add this to `/etc/caddy/Caddyfile` and run `sudo systemctl reload caddy`:
 
     beat.example.com {
+        encode zstd gzip
         reverse_proxy 127.0.0.1:4180
     }
 

@@ -8,7 +8,7 @@ import { sampleBlock } from '../parts/block-view.js';
 import { costRows } from '../parts/cost-panel.js';
 import { faucetLink } from '../parts/faucet-link.js';
 import { showLeftovers } from '../parts/leftovers.js';
-import { nextFreeRuns } from '../run/free-run.js';
+import { askFaucet, nextFreeRuns } from '../run/free-run.js';
 import { ago, forget, mine } from '../run/my-runs.js';
 import { sound } from '../sound/sound.js';
 import { expected, mainCost, readPrices } from '../run/prices.js';
@@ -22,6 +22,7 @@ import { minutes, wait } from '../lib/words.js';
 const LAST = 'btc-last-pick';
 const pick = { chain: null, act: 'send' };
 let freeRuns = {}; // chain id -> milliseconds until the next free run
+const dry = new Set(); // chain and action whose faucet is empty
 const slug = (chain) => chain.name.toLowerCase().replace(/ /g, '-');
 
 /** The address remembers the choice, so a link opens the same chain. Without one, the last choice comes back. */
@@ -41,7 +42,7 @@ function keep() {
 }
 
 const page = () => `<div class="screen home">
-    <div class="hero"><div><h1></h1><p class="lead">Red marks are your payments. See how long they wait until the chain confirms them.</p></div>
+    <div class="hero"><div><h1></h1><p class="lead">Send real test payments and time how long each one takes. For developers picking a chain.</p></div>
       <div class="aside"><aside class="cost" id="cost" aria-label="Cost of a run"><p></p><dl></dl></aside>
       <div class="row starts"><div><button id="go" class="main">Free run</button><small></small></div>
         <div><button id="wallet">Use my wallet</button><small></small></div>
@@ -57,9 +58,10 @@ const page = () => `<div class="screen home">
   <section class="band edge split"><div><h2 id="board-name"></h2><div id="board-fact"></div></div><div id="board"></div></section>
   <section class="band edge"><h2>How a run works</h2><ol class="how">${stepsList()}</ol></section>
   <section class="band edge split asks"><h2>Questions</h2><div>${questionsList()}</div></section>
-  <footer><b>Beat the chain</b><span>Test networks only</span><span>${chains.length} chains</span><span class="keys"><kbd>←</kbd> <kbd>→</kbd> change chain, <kbd>M</kbd> sound</span><button id="top">Back to top</button></footer>`;
+  <footer><b>Beat the chain</b><span>Test networks only</span><span>${chains.length} chains</span><a href="https://github.com/balegabme/BeatTheChain" target="_blank" rel="noopener">Code</a><span class="keys"><kbd>←</kbd> <kbd>→</kbd> change chain, <kbd>M</kbd> sound</span><button id="top">Back to top</button></footer>`;
 
-const toTop = () => scrollTo({ top: 0, behavior: 'smooth' });
+const glide = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+const toTop = () => scrollTo({ top: 0, behavior: glide() });
 
 // Parts that change with the chosen chain
 
@@ -82,15 +84,18 @@ async function showCost(chain, act) {
   const prices = await readPrices(chain, act).catch(() => null);
   if (!prices || !box.isConnected || chain !== pick.chain || act !== pick.act) return;
   box.style.visibility = '';
-  box.firstChild.innerHTML = `What a run costs <span>at ${chain.name} main network prices</span>`;
-  box.lastChild.innerHTML = costRows(mainCost(act, prices), expected(chain, act), { sum: 'About' });
+  box.firstChild.innerHTML = `What this would cost <span>on the ${chain.name} main network</span>`;
+  box.lastChild.innerHTML = costRows(mainCost(act, prices), expected(chain, act), {
+    sum: 'About',
+    fee: 'Example fee',
+  });
 }
 
 /** The red button is the one that works right away: a free run, or else the simulation. */
 function showStart(chain, act) {
   const real = can(chain, act);
   const next = freeRuns[chain.id];
-  const free = real && !chain.bare && chain.ownFaucet !== false;
+  const free = real && !chain.bare && chain.ownFaucet !== false && !dry.has(`${chain.id} ${act}`);
   const ready = free && !next;
   const button = (id, note, disabled = false) => {
     const el = $(id);
@@ -108,6 +113,15 @@ function showStart(chain, act) {
   sim.parentElement.style.order = ready ? 0 : -1;
 }
 
+/** Hides the free run when the faucet cannot pay for it. Without a clear answer the button stays as it is. */
+async function checkFaucet(chain, act) {
+  if (!can(chain, act) || chain.bare || chain.ownFaucet === false) return;
+  const { ready, down } = await askFaucet(chain, act);
+  if (down || ready === undefined) return;
+  dry[ready ? 'delete' : 'add'](`${chain.id} ${act}`);
+  if ($('#go') && chain === pick.chain && act === pick.act) showStart(chain, act);
+}
+
 function showPicks(chain, act) {
   for (const b of app.querySelectorAll('[data-act]')) {
     b.hidden = !fits(chain, b.dataset.act);
@@ -123,7 +137,7 @@ function showPicks(chain, act) {
   const strip = $('.nets');
   const on = strip.querySelector('[aria-pressed=true]');
   if (strip.scrollWidth > strip.clientWidth)
-    strip.scrollTo({ left: on.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
+    strip.scrollTo({ left: on.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2, behavior: glide() });
 }
 
 /** Stellar's bar measures a little more than the others. */
@@ -149,7 +163,7 @@ function draw() {
   $('h1').textContent = `How fast is ${chain.name}?`;
   stage.scene('home', {
     packs: packs(chain),
-    each: BURST,
+    each: packs(chain) ? 1 : BURST,
     interval: rhythm(chain, act),
     reset: true,
   });
@@ -157,6 +171,7 @@ function draw() {
   showTraffic(chain);
   showCost(chain, act);
   showStart(chain, act);
+  checkFaucet(chain, act);
   showPicks(chain, act);
   showBoard(chain, act);
 }

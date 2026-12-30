@@ -3,6 +3,7 @@ import { actionOf, can, fits } from '../chains/actions.js';
 import { CHAINS } from '../chains/list.js';
 import { isHash } from '../chains/engine.js';
 import { blockOf } from './mainnet/block.js';
+import { HttpError } from './http-error.js';
 import { makeLimits } from './limits.js';
 import { price } from './mainnet/price.js';
 import { serveFile } from './static.js';
@@ -11,16 +12,11 @@ import { traffic } from './mainnet/traffic.js';
 const MOST_BODY = 64 * 1024;
 const SAVES_AN_HOUR = 60; // for one visitor
 
-/** A failure with a status and a text the page may show. */
-class HttpError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
-/** Turns a failure in `work` into an HttpError. Without `message` the reason itself is shown. */
+/** Logs a failure in `work` and turns it into an HttpError. Without `message` the reason itself is shown. */
 const orFail = (status, work, message) =>
   work.catch((e) => {
+    if (e instanceof HttpError) throw e;
+    console.error(e);
     throw new HttpError(status, message ?? e.shortMessage ?? e.message);
   });
 
@@ -62,12 +58,8 @@ function makeRoutes({ dev, chains, faucet, results }) {
   return {
     'GET /api/results': allResults,
     'POST /api/results': async ({ body, ip }) => {
-      try {
-        saves.take(ip, body.chainId);
-      } catch (e) {
-        throw new HttpError(429, e.message);
-      }
-      await orFail(400, results.save(body));
+      saves.take(ip, body.chainId);
+      await orFail(502, results.save(body));
       return allResults();
     },
     'GET /api/traffic': ({ query }) => traffic(Number(query.get('chain'))),
@@ -93,7 +85,7 @@ function makeRoutes({ dev, chains, faucet, results }) {
     },
     'POST /api/faucet': async ({ body, ip }) => {
       const { chainId, address, action } = body;
-      return { ok: true, hash: await orFail(400, faucet.drip(chainId, address, ip, action)) };
+      return { ok: true, hash: await orFail(502, faucet.drip(chainId, address, ip, action)) };
     },
   };
 }
@@ -123,10 +115,13 @@ async function handle(routes, req, res, ip) {
 /** The function an http server calls for every request. */
 export function makeHandler(parts) {
   const routes = makeRoutes(parts);
-  return (req, res) =>
-    handle(routes, req, res, visitorOf(req, parts.proxied)).catch((e) => {
+  return (req, res) => {
+    res.setHeader('x-content-type-options', 'nosniff');
+    res.setHeader('content-security-policy', "frame-ancestors 'none'");
+    return handle(routes, req, res, visitorOf(req, parts.proxied)).catch((e) => {
       if (!(e instanceof HttpError)) console.error(e);
       if (res.headersSent) return res.destroy();
       sendJson(res, e.status ?? 500, { error: e.status ? e.message : 'Server error' });
     });
+  };
 }

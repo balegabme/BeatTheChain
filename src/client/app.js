@@ -34,7 +34,6 @@ addEventListener('popstate', () => {
 const mute = document.getElementById('mute');
 const showSound = () => {
   mute.textContent = sound.on ? 'Sound on' : 'Sound off';
-  mute.setAttribute('aria-pressed', sound.on);
 };
 mute.onclick = () => {
   sound.toggle();

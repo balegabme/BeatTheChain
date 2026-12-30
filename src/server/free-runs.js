@@ -6,7 +6,7 @@ const TOP_UPS = 2; // more payments to the same run, for when the gas price rise
 
 export function makeFreeRuns({ perVisitor, perChain, now = Date.now }) {
   const limits = makeLimits({ perVisitor, perChain, now });
-  const paid = new Map(); // address of a run -> { at, left }, the top-ups it can still get
+  const paid = new Map(); // chain and address of a run -> { at, left }, the top-ups it can still get
   const nameOf = (chainId, ip) => `${ip} ${chainId}`;
 
   /** Milliseconds until this visitor can start a free run on the chain. */
@@ -15,7 +15,8 @@ export function makeFreeRuns({ perVisitor, perChain, now = Date.now }) {
   /** Counts one payment. Returns a function that takes it back, for when nothing was sent. */
   function count(chainId, address, ip) {
     for (const [a, run] of paid) if (run.at <= now() - HOUR_MS) paid.delete(a);
-    const run = paid.get(address);
+    const name = `${chainId} ${address}`;
+    const run = paid.get(name);
     if (run?.left) {
       run.left--;
       return () => {
@@ -23,9 +24,9 @@ export function makeFreeRuns({ perVisitor, perChain, now = Date.now }) {
       };
     }
     const takeBack = limits.take(nameOf(chainId, ip), chainId);
-    paid.set(address, { at: now(), left: TOP_UPS });
+    paid.set(name, { at: now(), left: TOP_UPS });
     return () => {
-      paid.delete(address);
+      paid.delete(name);
       takeBack();
     };
   }

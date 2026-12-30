@@ -5,6 +5,7 @@ import { generatePrivateKey } from 'viem/accounts';
 import { actionOf, can } from '../chains/actions.js';
 import { addressOf, balance, friendbot, isAddress, quote, send, sleep } from '../chains/engine.js';
 import { makeFreeRuns } from './free-runs.js';
+import { HttpError } from './http-error.js';
 
 const file = path.join(import.meta.dirname, '../../data', 'faucet-keys.json');
 export function faucetKeys() {
@@ -70,7 +71,7 @@ export function makeFaucet(chains, { freeRuns = 1 } = {}) {
       typeof to !== 'string' ||
       !isAddress(chain, to)
     )
-      throw new Error('Bad request');
+      throw new HttpError(400, 'Bad request');
     const takeBack = runs.count(chain.id, to, ip);
     // One payment at a time per chain, so transaction numbers never clash.
     const job = (queue.get(chain.id) ?? Promise.resolve())

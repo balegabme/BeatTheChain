@@ -6,6 +6,7 @@ import path from 'node:path';
 import test, { after, before } from 'node:test';
 import { CHAINS } from '../../src/chains/list.js';
 import { makeFreeRuns } from '../../src/server/free-runs.js';
+import { HttpError } from '../../src/server/http-error.js';
 import { makeLimits } from '../../src/server/limits.js';
 import { openResults, wellFormed } from '../../src/server/results.js';
 import { makeHandler } from '../../src/server/routes.js';
@@ -27,7 +28,7 @@ const faucet = {
   status: (chain) => ({ chainId: chain.id, ready: true, races: 5n }),
   nextRun: () => 60_000,
   drip: async (...order) => {
-    if (order[1] === 'nobody') throw new Error('Bad request');
+    if (order[1] === 'nobody') throw new HttpError(400, 'Bad request');
     paid.push(order);
     return evmHash(9);
   },
@@ -92,6 +93,8 @@ test('a free run is counted once, with its top-ups, and per chain', () => {
   assert.throws(() => runs.count(1, 'run B', 'ip'), /reached the limit/);
   assert.equal(runs.next(2, 'ip'), 0);
   runs.count(2, 'run C', 'ip');
+  runs.count(3, 'run A', 'ip');
+  assert.ok(runs.next(3, 'ip') > 0, 'the same address on another chain is another run');
   time = 1800_000;
   assert.equal(runs.next(1, 'ip'), 1800_000);
   time = 3600_000;
@@ -105,6 +108,19 @@ test('damaged lines in the results are skipped', () => {
   const summary = openResults(file, CHAINS, { withFirst: false }).summary();
   quiet.mock.restore();
   assert.equal(summary.find((c) => c.chainId === base.id).actions.send.runs, 1);
+});
+test('a run is saved once, and only after the chain confirms it', async () => {
+  let real = false;
+  const check = async () => {
+    if (!real) throw new Error('Not on the chain');
+  };
+  const results = openResults(path.join(folder, 'saved.jsonl'), CHAINS, { withFirst: false, check });
+  const run = { ...goodRun, chainId: base.id };
+  await assert.rejects(results.save(run), /Not on the chain/);
+  real = true;
+  await results.save(run);
+  await assert.rejects(results.save(run), /Already saved/);
+  assert.equal(results.summary().find((c) => c.chainId === base.id).actions.send.runs, 1);
 });
 test('the server refuses what it cannot use', async () => {
   const status = async (answer) => (await answer).status;
