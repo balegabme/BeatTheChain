@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ACTIONS, can, fits, workOf } from '../../src/chains/actions.js';
+import { ACTIONS, can, fits } from '../../src/chains/actions.js';
 import { startOf } from '../../src/chains/engine.js';
 import { confirm } from '../../src/chains/evm/evm.js';
 import { CHAINS } from '../../src/chains/list.js';
@@ -10,25 +10,30 @@ import { build } from '../../src/chains/solana/transaction.js';
 import { beatOf } from '../../src/chains/stellar/ledger-beat.js';
 import * as stellar from '../../src/chains/stellar/stellar.js';
 import { decodeAddress, encodeAddress } from '../../src/chains/stellar/xdr.js';
-import { eachOf, maxTx, median, paceOf, txCount } from '../../src/chains/util.js';
+import { median, packs, txCount } from '../../src/chains/util.js';
 import { MAIN } from '../../src/server/mainnet/networks.js';
 
-test('median and run size', () => {
+test('median', () => {
   assert.equal(median([3, 1, 2]), 2);
   assert.equal(median([4, 1, 2, 3]), 2.5);
   assert.equal(median([]), null);
-  assert.equal(maxTx({ fastMs: 80 }), 120);
-  assert.equal(maxTx({ fastMs: 6000 }), 4);
 });
-test('a burst is five transfers, paid for in full', () => {
-  const fast = { fastMs: 200 };
-  assert.equal(workOf('burst'), 'send');
-  assert.equal(eachOf('burst'), 5);
-  assert.equal(eachOf('send'), 1);
-  assert.equal(txCount(fast, 'burst'), 105); // a burst every 500 ms for 10 seconds, and one to spare
-  assert.equal(txCount(fast, 'send'), maxTx(fast));
-  assert.equal(paceOf({ svm: true }, 'burst'), 1500);
-  for (const chain of CHAINS) assert.notEqual(fits(chain, 'burst'), fits(chain, 'hits'), chain.name);
+test('a run can pay for every burst that fits in, and one to spare', () => {
+  assert.equal(txCount({ fastMs: 200 }), 105); // every 500 ms for 10 seconds
+  assert.equal(txCount({ fastMs: 6000 }), 15);
+  assert.equal(txCount({ fastMs: 240, paceMs: 1500 }), 40); // every 1.5 seconds
+  assert.deepEqual(
+    CHAINS.filter(packs).map((c) => c.name),
+    ['Stellar'],
+  );
+});
+test('a Stellar quote covers four full ledgers of every action', async () => {
+  const chain = CHAINS.find(packs);
+  for (const { id } of ACTIONS) {
+    const q = await stellar.quote(chain, '', id);
+    assert.equal(q.n, 4, id);
+    assert.ok(q.network > 400n * 10_000n, id);
+  }
 });
 test('solana addresses and transactions', () => {
   // RFC 8032 test 1: a known secret and its public key.
@@ -59,7 +64,7 @@ test('stellar addresses', () => {
   assert.ok(!stellar.isAddress('0x1234'));
   assert.ok(!stellar.isAddress(''));
 });
-test('a hits race starts half a second after a ledger closes', () => {
+test('a Stellar run starts half a second after a ledger closes', () => {
   assert.equal(startOf({ closed: 1000 }, 0), 1500);
   assert.equal(startOf({ closed: 1000 }, 1500), 1500);
   assert.equal(startOf({ closed: 1000 }, 1501), 6500);
@@ -101,7 +106,7 @@ test('a dropped connection does not end a run', async () => {
   }
   assert.equal(sends, 2);
 });
-test('chains without test coins offer only transfers for real', () => {
+test('chains without test coins offer only payments for real', () => {
   assert.equal(new Set(CHAINS.map((c) => c.id)).size, CHAINS.length);
   for (const c of CHAINS) {
     assert.ok(MAIN[c.id], `${c.name} has no main network`);

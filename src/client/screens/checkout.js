@@ -1,7 +1,7 @@
 // The simulated paid run: a checkout with real prices, a demo wallet and a receipt. It sends no transactions.
 import { actionOf } from '../../chains/actions.js';
 import { runMs, sleep } from '../../chains/engine.js';
-import { eachOf, paceOf } from '../../chains/util.js';
+import { packs as packsOn, paceOf } from '../../chains/util.js';
 import { play } from './race.js';
 import { finish } from './result.js';
 import { simulate, simulatePacked } from '../run/simulate.js';
@@ -35,14 +35,13 @@ const both = (units, prices) => `${coins(units, prices)}<small>${usd(units, pric
 const page = (
   chain,
   action,
-  packs,
 ) => `<div class="screen checkout"><h1>Pay for a run</h1><p class="lead"><b>This is a simulation.</b> The prices are real, but nothing is charged or sent.</p>
-  <div class="desk"><section class="slip" aria-label="Your order"><header><b>${chain.name}</b><span>${action.name}, ${runMs(action.id) / 1000} seconds</span></header>
+  <div class="desk"><section class="slip" aria-label="Your order"><header><b>${chain.name}</b><span>${action.name}, ${runMs(chain) / 1000} seconds</span></header>
     <div id="order"><p class="small">Reading the gas price on ${chain.name}</p></div>
     <div class="row"><button class="main" id="pay" disabled>Pay</button><button id="back">Back</button></div><p class="err" role="alert"></p></section>
   <ol class="steps"><li id="s1"><b>You pay</b><span>The coins go to a wallet made for this run.</span></li>
     <li id="s2"><b>The chain confirms it</b><span id="paid" role="status">Usually ${wait(usual(chain, 'send'))} on ${chain.name}.</span><span class="route" aria-hidden="true"><i></i><u></u></span></li>
-    <li id="s3"><b>The run starts</b><span>${packs ? 'Payments for 15 seconds, packed into blocks.' : `${inTurn(action.id)} for 10 seconds.`}</span></li>
+    <li id="s3"><b>The run starts</b><span>${inTurn(chain, action.id)}, for ${runMs(chain) / 1000} seconds.</span></li>
     <li id="s4"><b>The rest comes back</b><span>With a receipt for what the run used.</span></li></ol></div></div>`;
 
 const order = (prices, action) => `<table class="bill">
@@ -107,8 +106,8 @@ async function payment(ms, open) {
 
 export async function checkout(chain, act, go) {
   const action = actionOf(act);
-  const packs = act === 'hits';
-  const me = show(page(chain, action, packs));
+  const packs = packsOn(chain);
+  const me = show(page(chain, action));
   const open = () => me === screen;
   const err = (text) => {
     $('.err').textContent = text;
@@ -169,9 +168,7 @@ export async function checkout(chain, act, go) {
     markStep(3);
     await sleep(800);
     if (!open()) return;
-    const runner = packs
-      ? simulatePacked(step)
-      : simulate(step, { each: eachOf(act), pace: paceOf(chain, act) });
+    const runner = packs ? simulatePacked(step, runMs(chain)) : simulate(step, paceOf(chain));
     const out = await play(chain, runner, act, {
       expect: packs ? usual(chain, act) : step,
       interval: rhythm(chain, act, step),

@@ -1,7 +1,7 @@
 // Calls to an EVM node, with a second node to fall back on.
 import { toHex } from 'viem';
 import { sleep } from '../util.js';
-import { rpc } from '../rpc.js';
+import { lost, rpc } from '../rpc.js';
 
 /** Some of RISE's servers refuse reads while they build blocks. Asking again reaches another one. */
 async function again(ask) {
@@ -14,8 +14,23 @@ async function again(ask) {
     }
   }
 }
-/** Uses the backup RPC only while the main one limits us or is down. */
+async function patiently(ask) {
+  for (let wait = 1000; ; wait *= 2) {
+    try {
+      return await ask();
+    } catch (e) {
+      if (wait > 4000 || !lost(e)) throw e;
+      await sleep(wait);
+    }
+  }
+}
+/** Requests of the race itself. They have their own way to deal with a busy node. */
+const RACE = /^eth_(sendRawTransaction|getTransactionReceipt)/;
+
+/** Uses the backup RPC only while the main one limits us or is down. Without a backup, reads before and after the race wait and ask again. */
 export async function call(chain, method, params, timeout) {
+  if (!chain.backup && !RACE.test(method))
+    return patiently(() => again(() => rpc(chain.rpc, method, params, timeout)));
   try {
     return await again(() => rpc(chain.rpc, method, params, timeout));
   } catch (e) {

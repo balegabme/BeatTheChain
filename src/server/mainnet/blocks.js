@@ -30,7 +30,7 @@ export const opMark = (t) => [
 /** On Stellar one brick is one operation, because a transaction can hold a hundred payments. */
 export async function ledger(horizon, l) {
   const marks = [];
-  for (let cursor = ''; marks.length < 1000; ) {
+  for (let cursor = ''; marks.length < 1000;) {
     const {
       _embedded: { records },
     } = await get(`${horizon}/ledgers/${l.sequence}/operations?limit=200${cursor}`);

@@ -2,9 +2,9 @@
 
 ## What gets timed
 
-Most runs send one transaction, wait until it is confirmed, then send the next. Everything is signed before the clock starts. The score is the median wait from sending to confirmation.
+A run sends five transactions at the same moment, waits until all are confirmed, then sends the next five. Everything is signed before the clock starts. The score is the median wait from sending to confirmation.
 
-In the many-payments run on Stellar the clock for each payment starts when the payment is made, so the wait to be packed counts too. Those transactions are signed during the run.
+On Stellar the page packs up to 100 payments, moves, swaps or mints into one transaction per ledger. The clock for each of them starts when it is made, so the wait to be packed counts too. These transactions are signed during the run.
 
 | Chain | Confirmed means |
 |---|---|
@@ -20,7 +20,7 @@ On testnet, a transaction sent up to 3.5 seconds after a ledger closed made the 
 
 The app hears about each close 0.1 to 0.6 seconds late, and some ledgers really do close 1 to 2 seconds late. So before the race it watches a few ledgers, works out the 5 second beat, ignores the stragglers and sends 3 seconds after each beat. The run itself starts half a second after a close.
 
-The many-payments run lasts 15 seconds, which covers three ledgers. Without extra key presses that is 83 payments, sent as 17, 33 and 33.
+A Stellar run lasts 15 seconds, which covers three ledgers. Without extra key presses that is 83 payments or other actions, sent as 17, 33 and 33.
 
 In ten scripted 10-second runs with 8 payments a second, 54 to 58 of about 74 payments were confirmed in time. When the first payment went out alone, straight away, only 1 of 91 was.
 
@@ -28,15 +28,14 @@ In ten scripted 10-second runs with 8 payments a second, 54 to 58 of about 74 pa
 
 | Run | What goes on the ledger |
 |---|---|
-| Many payments | Up to 100 payments of 0.0000001 XLM in one transaction |
-| Send coins | A payment |
-| Game move | A data entry with the monster's health |
-| Token swap | A path payment through an XLM/GOLD liquidity pool |
-| NFT mint | A new asset with a supply of one |
+| Payments | Payments of 0.0000001 XLM |
+| Game moves | Data entries with the monster's health |
+| Token swaps | Path payments through an XLM/GOLD liquidity pool, there and back |
+| NFT mints | Numbered copies of one edition, issued by an account made for the run |
 
-GOLD left over after a swap run is burned, which costs the faucet about 1 test XLM.
+GOLD left over after a swap run is burned. A run of 93 swaps cost the faucet 0.035 test XLM.
 
-The other chains have "Five at once" where Stellar has the many payments. Five plain transfers go out together, and the next five follow when those are confirmed. They usually land in the same block.
+On the other chains the five transactions usually land in the same block. The next five wait at least half a second, on Solana 1.5 seconds and on Sei 2, because the free public nodes turn away faster senders.
 
 ## Who pays for a run
 
@@ -52,7 +51,7 @@ After the run the coins that are left go back to whoever paid.
 
 ## The picture
 
-Marks fly in from the right, one per transaction, and stack up into blocks. On chains with 3 seconds or more between blocks the open block is a pale wall that grows brick by brick. It turns solid when the block closes, and your payments land on top in red.
+Marks fly in from the right, one per transaction, and stack up into blocks. If the page was hidden for a while, the picture catches up in small steps, so the blocks still stand at the right times. On chains with 3 seconds or more between blocks the open block is a pale wall that grows brick by brick. It turns solid when the block closes, and your payments land on top in red.
 
 ## The simulated paid run
 

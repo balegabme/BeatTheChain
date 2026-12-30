@@ -2,12 +2,13 @@
 
 ## The race
 
+- Every kind of run sends many transactions. A single one says little about a chain, and a burst is closer to what an app does.
 - One chain per run, one score. Earlier runs and other chains are shown afterwards.
 - Every run gets a temporary wallet. Its key never leaves the browser, and unused coins go back at the end.
 - The page makes the payments and keys only add more. An early version was a typing contest against the chain, and it was no fun because the chain always lost.
-- In the many-payments run the page pays every 150 ms for 12.4 of its 15 seconds. That fills three ledgers and leaves nothing waiting for a fourth.
-- Runs are compared with runs of the same kind. Many payments and bursts are compared with a plain transfer on the other chains.
-- Bursts are five transfers at least 500 ms apart, or 1.5 seconds on Solana, because the free public nodes turn away faster senders.
+- On Stellar the page adds one every 150 ms for 12.4 of its 15 seconds. That fills three ledgers and leaves nothing waiting for a fourth.
+- Runs are compared with runs of the same kind. Stellar's time includes the wait to be packed, and the start page says so.
+- Bursts of five are at least 500 ms apart, 1.5 seconds on Solana and 2 on Sei, because the free public nodes turn away faster senders.
 - The headline only names a chain with three or more runs. A run that broke off isn't saved, because its slowest transaction is missing.
 - A lost request doesn't end an EVM run. The same signed transaction goes out again while the clock keeps running.
 
@@ -22,10 +23,10 @@
 
 ## Stellar
 
-- An account can place one transaction per ledger, so payments are packed. The network allows 100 operations in one.
+- An account can place one transaction per ledger, so everything is packed. The network allows 100 operations in one.
 - We offer up to 10,000 stroops per operation. The network charges the going rate, normally 100.
 - Account contents are read through RPC, because Horizon's `/accounts` was returning error 500 on testnet. Horizon still checks saved runs and gives the ledger speed.
-- NFTs are issued by a second account derived from the run key. It is merged back at the end.
+- NFTs are copies of one edition, issued by a second account derived from the run key. A separate asset for each one would lock 0.5 XLM a piece until the end of the run. It is merged back at the end.
 
 ## Look
 
@@ -41,7 +42,7 @@
 
 ## Other chains
 
-- Game moves, swaps and mints on EVM chains go through `contracts/Arena.sol`, at 0xAb3D1609Dce448b71459676450A480444C3D133C on seven testnets. It has no owner and no audit, and its source is not verified on the explorers.
+- Game moves, swaps and mints on EVM chains go through `contracts/Arena.sol`, at 0xAb3D1609Dce448b71459676450A480444C3D133C on eight testnets. It has no owner and no audit, and its source is not verified on the explorers.
 - The address comes from the compiled bytecode (CREATE2), so any edit to Arena.sol means a new deployment.
 - Solana swaps use the existing SPL Token Swap program with a test pool. The game move is a small token payment plus a memo.
 - MegaETH asks apps not to run a faucet, so the page sends you to the official one.

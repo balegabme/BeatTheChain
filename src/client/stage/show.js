@@ -13,6 +13,8 @@ const FADE_IN = 0.35;
 const ZOOM_OUT = 1.1;
 const OVER_WALL = 0.2; // share of the lane's height above a wall, where the player's payments wait
 const PRUNE_FROM = 200; // marks
+const STEP = 1 / 20; // seconds the picture moves at most at once
+const LONGEST_PAUSE = 60; // seconds it catches up on
 const MIN_WIDTH = 240; // a window can be almost 0 px wide for a moment, and no brick fits in that
 
 const easeInOut = (v) => {
@@ -235,9 +237,23 @@ export function createShow(canvas, still) {
     marks = marks.filter((m) => !m.block || m.block === wall || kept.has(m.block));
   }
 
+  /** Lives through a pause in short steps, for example after the player looked at another tab. Returns the time left for one frame. */
+  function catchUp(seconds) {
+    let left = Math.min(seconds, LONGEST_PAUSE);
+    if (!goal || !size || hidden) return left;
+    for (; left > STEP; left -= STEP) {
+      T += STEP;
+      if (cam.frozen) continue;
+      live(STEP);
+      cam.end = T;
+      prune();
+    }
+    return left;
+  }
+
   function frame(seconds) {
     if (!goal || !size || hidden) return painter.clear();
-    const dt = Math.min(seconds, 0.1);
+    const dt = catchUp(seconds);
     T += dt;
     fade = Math.min(1, fade + dt / FADE_IN);
     const k = still ? 1 : 1 - Math.exp(-dt * 9);
@@ -335,6 +351,7 @@ export function createShow(canvas, still) {
 
   return {
     frame,
+    catchUp,
     message: (m) => on[m.type]?.(m),
     onPost(f) {
       post = f;

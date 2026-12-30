@@ -11,15 +11,12 @@ export const median = (xs) => {
 };
 export const b64 = (bytes) => btoa(String.fromCharCode(...bytes));
 export const unb64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
-export const maxTx = (chain) => Math.min(120, Math.max(4, Math.ceil(RUN_MS / chain.fastMs) + 2));
 
-const BURST = 5;
-/** How many transactions go out at once. */
-export const eachOf = (action) => (action === 'burst' ? BURST : 1);
-/** The shortest time between two bursts. Solana's public node allows about four sends a second. */
-export const paceOf = (chain, action) => (action !== 'burst' ? 0 : chain.svm ? 1500 : 500);
-/** How many transactions a run must be able to pay for. */
-export const txCount = (chain, action) =>
-  action === 'burst'
-    ? BURST * (Math.ceil(RUN_MS / Math.max(chain.fastMs, paceOf(chain, action))) + 1)
-    : maxTx(chain);
+/** Whether a chain gets one full transaction per block instead of several small ones. Stellar takes one per account and ledger. */
+export const packs = (chain) => !!chain.xlm;
+/** How many transactions go out at once on the other chains. */
+export const BURST = 5;
+/** The shortest time between two bursts. */
+export const paceOf = (chain) => chain.paceMs ?? 500;
+/** How many transactions a run in bursts must be able to pay for: all that fit in, and one burst to spare. */
+export const txCount = (chain) => BURST * (Math.ceil(RUN_MS / Math.max(chain.fastMs, paceOf(chain))) + 1);

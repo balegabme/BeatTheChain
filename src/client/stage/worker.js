@@ -1,6 +1,7 @@
 // Runs the show in a worker: messages from stage.js in, frames out. Any failure leaves a plain page.
 import { createShow } from './show.js';
 
+const PAUSE_MS = 200; // a longer gap between two frames is a pause
 let show = null;
 let area = null;
 let last = 0;
@@ -13,7 +14,6 @@ const next = self.requestAnimationFrame
 const start = () => {
   if (!on && show && visible) {
     on = true;
-    last = 0;
     next(tick);
   }
 };
@@ -28,8 +28,8 @@ function tick(at) {
     on = false;
     return;
   }
-  const dt = last ? (at - last) / 1000 : 1 / 60;
-  last = at;
+  const dt = last ? Math.max(0, at - last) / 1000 : 1 / 60;
+  last = Math.max(last, at);
   try {
     if (resized) {
       resized = false;
@@ -68,7 +68,15 @@ self.onmessage = ({ data: m }) => {
     } else if (m.type === 'visible') {
       visible = m.visible;
       start();
-    } else show.message(m);
+    } else {
+      // Browsers stop the frames of a page nobody sees. A confirmation still has to land at the right time.
+      const now = performance.now();
+      if (last && now - last > PAUSE_MS) {
+        show.catchUp((now - last) / 1000);
+        last = now;
+      }
+      show.message(m);
+    }
   } catch (e) {
     quit(e);
   }

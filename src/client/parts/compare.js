@@ -1,11 +1,8 @@
 // Compares chains: the bars, the sentence above them, and the chains we have not measured.
-import { can, workOf } from '../../chains/actions.js';
+import { can } from '../../chains/actions.js';
 import { ratioFact, times } from '../lib/facts.js';
 import { chains, stats } from '../lib/state.js';
 import { some, wait } from '../lib/words.js';
-
-/** Packed payments and bursts are compared with a plain transfer on the other chains. */
-export const likeFor = (act) => (act === 'hits' ? 'send' : workOf(act));
 
 const FEWEST_RUNS = 3; // a chain needs this many before the headline names it
 const bySpeed = (a, b) => a.medianMs - b.medianMs;
@@ -13,7 +10,7 @@ const bySpeed = (a, b) => a.medianMs - b.medianMs;
 /** One row per measured chain, fastest first: { c, medianMs, runs, now, note }. */
 export const usualWaits = (act, current) =>
   chains
-    .map((c) => ({ c, ...stats(c.id, likeFor(act)), now: c === current }))
+    .map((c) => ({ c, ...stats(c.id, act), now: c === current }))
     .filter((r) => r.medianMs)
     .sort(bySpeed);
 
@@ -41,7 +38,7 @@ export function bars(rows, pick = false) {
 /** The chains without a measured run, with the only thing we know about them. */
 export function unmeasured(act) {
   const rest = chains
-    .filter((c) => c.blockMs && !stats(c.id, likeFor(act)).medianMs)
+    .filter((c) => c.blockMs && !stats(c.id, act).medianMs)
     .sort((a, b) => a.blockMs - b.blockMs);
   if (!rest.length) return '';
   const list = rest.map((c) => `<span>${c.name} ${wait(c.blockMs)}</span>`).join(', ');
@@ -62,7 +59,7 @@ export function gap(all) {
 /** The usual wait on every chain, with this run in its place. */
 export function compareRun(chain, ms, act, simulated) {
   const mine = { c: chain, medianMs: ms, now: true, note: simulated ? 'simulated' : 'this run' };
-  const others = usualWaits(act).filter((r) => r.c !== chain && can(r.c, likeFor(act)));
+  const others = usualWaits(act).filter((r) => r.c !== chain && can(r.c, act));
   const rows = [mine, ...others].sort(bySpeed);
   return { chart: bars(rows), fact: simulated ? '' : gap(rows) };
 }

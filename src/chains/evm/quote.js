@@ -2,7 +2,7 @@
 import { encodeFunctionData, parseAbi, serializeTransaction } from 'viem';
 import { CALLS, DEMO, JOIN, joined } from './arena.js';
 import { call, estimate, read } from './rpc.js';
-import { maxTx } from '../util.js';
+import { txCount } from '../util.js';
 import { ARENA } from '../deployed.js';
 
 const PLAIN_GAS = 21_000n; // a transfer without data
@@ -41,7 +41,8 @@ const suggestedTip = async (chain) => {
  * What a run costs right now. `total` is the amount to fund, with room for a rising price.
  * `usual` is what the chain will probably charge: for `each` action, and for the `other` transactions around the run.
  */
-export async function quote(chain, address, action = 'send', n = maxTx(chain)) {
+export async function quote(chain, address, action = 'send') {
+  const n = txCount(chain);
   const act = CALLS[action];
   const pad = BigInt(chain.gasPad ?? 130);
   const works = act
@@ -74,7 +75,7 @@ export async function quote(chain, address, action = 'send', n = maxTx(chain)) {
   // The run at 1.5 times today's price, the refund and the fee payment at the most we allow, and the setup.
   const need =
     count * ((gas * gasPrice * 3n) / 2n + l1) + 2n * (gas * maxFee + l1) + (setup ? setup * maxFee + l1 : 0n);
-  // `minWei` is meant for a run of plain transfers, so it grows with the gas.
+  // `minWei` is meant for a run of payments, so it grows with the gas.
   const floor = (BigInt(chain.minWei ?? 0) * (count * gas + setup)) / (count * PLAIN_GAS);
   const network = max(need, floor);
   const fee = BigInt(chain.feeWei ?? 0);

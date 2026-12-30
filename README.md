@@ -1,6 +1,6 @@
 # Beat the chain
 
-Measures how long you wait until a blockchain confirms your payment. Start a run and the page sends real payments on a test network for 10 seconds, or 15 on Stellar so that three ledgers fit in. Yours are red. You watch them wait, get sealed into a block, and then you get one number: the usual wait.
+Measures how long you wait until a blockchain confirms your payment. Start a run and the page sends real payments, game moves, swaps or NFT mints on a test network for 10 seconds, or 15 on Stellar so that three ledgers fit in. Yours are red. You watch them wait, get sealed into a block, and then you get one number: the usual wait.
 
 TPS figures describe a whole network. A user only notices their own wait, so this times that.
 
@@ -31,31 +31,31 @@ The race runs in the browser, which also makes the keys and signs the transactio
 
 ## The Stellar run
 
-A Stellar ledger closes about every 5 seconds, so sending payments one at a time shows you very little. The page collects them instead:
+A Stellar ledger closes about every 5 seconds and an account gets one transaction in each, so sending payments one at a time shows you very little. The page collects them instead:
 
 1. Your browser makes a temporary account. The faucet or your wallet puts up to 2 XLM on it.
 2. The page makes a payment roughly every 150 ms. Each key press or tap adds one.
 3. Three seconds after each ledger closes, the waiting payments go out as one transaction, up to 100 at a time.
 4. The ledger closes and all of them are final.
-5. The server looks the transactions up on chain and counts the payments before it saves the result.
+5. The server looks the transactions up on chain and counts what is in them before it saves the result.
 6. The account is merged back into the faucet or your wallet.
 
-You can also run single transfers, game moves (a data entry), token swaps (a path payment through a liquidity pool) and NFT mints (an asset with a supply of one). All of it uses Stellar's built-in operations, so there is no contract to deploy.
+Game moves (data entries), token swaps (path payments through a liquidity pool) and NFT mints (numbered copies of one edition) are packed the same way. All of it uses Stellar's built-in operations, so there is no contract to deploy.
 
 Transactions on testnet:
 
 - [The run in the picture](https://stellar.expert/explorer/testnet/tx/2d0be291454c335405eb11c5583ffb66d47c65073dd301027665ce43b375fe9a), second of its three transactions, 33 payments
 - [Scripted run](https://stellar.expert/explorer/testnet/tx/756bf4b3e88adb723c7643f6c8e606247f97a50b7e108a216235209a461c7fa4)
-- [Transfer](https://stellar.expert/explorer/testnet/tx/a60e5e02ae01799cc08c5a46a95ec1e439033b4ac27b15cec1dc814bf843f527), [game move](https://stellar.expert/explorer/testnet/tx/499a34800055dc7c77e02cbea9f87e9830299c65bb515724b569d8e6e809403b), [swap](https://stellar.expert/explorer/testnet/tx/c7af41894d045550fb1dc641cd284abc4490264bc1e26832e847ec65632ad4aa), [NFT mint](https://stellar.expert/explorer/testnet/tx/6ba265e03cfd8869d2f332e8538497f9767a81e90f90680a1e073948a491df6e), [pool opening](https://stellar.expert/explorer/testnet/tx/bd82d1852b26b40aaaff5bb93f99f977b604316ee8e4922c32ac485a986cdfd9)
+- [Game moves](https://stellar.expert/explorer/testnet/tx/570795a5bdedcb4643e110067b9362d6417dfa6b134dfd44ea9666ca9d0ff862), [33 swaps](https://stellar.expert/explorer/testnet/tx/1cf6c9d7033a052f6e383ce09c939606327faa108ec6ec4efb010f9f794b307b), [33 NFT mints](https://stellar.expert/explorer/testnet/tx/212324d74bbafa97b6063ece5462351daf486cdf6ff66aa8b44a71b0c04313c9), [pool opening](https://stellar.expert/explorer/testnet/tx/bd82d1852b26b40aaaff5bb93f99f977b604316ee8e4922c32ac485a986cdfd9)
 - [Account that receives the payments](https://stellar.expert/explorer/testnet/account/GB2FLC54FK5PUVF5KIRS4LF54HNXTKDRK5IDTP2HB55TVTHLSNWI3E2X)
 
 Testnet gets reset a few times a year. The links die when it does.
 
 ## Other chains
 
-An account on these chains can have several transactions in one block, so the default run is "Five at once": five transfers, then the next five when those are confirmed. Single transfers are there too.
+An account on these chains can have several transactions in one block, so five go out together, and the next five follow when those are confirmed. That goes for payments, game moves, swaps and mints.
 
-I have done real runs on RISE, Base, Monad, MegaETH, Arbitrum, Optimism, Ethereum and Solana. Sei, Avalanche, BNB Chain, Polygon, Unichain, Somnia, Berachain and Linea are wired up but have never had one. For those the page shows the time between blocks and says so.
+I have done real runs on RISE, Base, Monad, MegaETH, Arbitrum, Optimism, Ethereum, Solana and Sei. Avalanche, BNB Chain, Polygon, Unichain, Somnia, Berachain and Linea are wired up but have never had one. For those the page shows the time between blocks and says so.
 
 The closest tools I found are [Chain Derby](https://github.com/SmoothBot/chain-derby), which races several EVM chains at once from a wallet you fund, and the [Aptos latency bench](https://github.com/aptos-labs/e2e-latency-bench), a script. I found no page that lets you time your own payments on Stellar.
 
@@ -65,7 +65,7 @@ The closest tools I found are [Chain Derby](https://github.com/SmoothBot/chain-d
 - Dark marks are replayed main network traffic. Testnets are nearly empty, so the server reads recent main network blocks and the page plays them at the same rate.
 - In the close-up of your block, a test block with fewer than 10 transactions is swapped for a recent main network block with your bricks added. The title and the text say so.
 - The red marks on the start page are a demo. During a real run each one is a payment on chain.
-- `src/server/first-results.jsonl` holds real runs from my laptop, most of them scripted. The usual waits describe my connection until more people run it, and some actions have only one run per chain.
+- `src/server/first-results.jsonl` holds real runs from my laptop, most of them scripted. The usual waits describe my connection until more people run it. Some kinds of run have been done once or not at all on a chain.
 - The server checks payment counts on chain. It cannot check the timings, which come from the browser.
 - Varial is the only real wallet I have paid with, on Stellar testnet. The EVM and Solana wallets go through [wagmi](https://github.com/wevm/wagmi) and the [Wallet Standard](https://github.com/wallet-standard/wallet-standard) library. I tested those payments with stand-in extensions that sign with a real key. Rabet, Hana, Klever, xBull and Albedo come from [Stellar Wallets Kit](https://github.com/Creit-Tech/Stellar-Wallets-Kit) and I haven't paid with any of them.
 - Wallet apps on a phone don't connect, because that needs WalletConnect.
@@ -85,11 +85,11 @@ The closest tools I found are [Chain Derby](https://github.com/SmoothBot/chain-d
     test/         unit tests, and races on a local Hardhat chain
 
     npm test                      unit tests
-    npm run race -- stellar hits  one real race from the command line (or send, burst, game, swap, mint)
+    npm run race -- stellar send  one real race from the command line (or game, swap, mint)
     npm run faucet                faucet balances, and where to claim more
     npm run deploy                deploy the contract and pools where they are missing
 
-`npm run test:chain` runs the transfers, moves, swaps and mints on a throwaway Hardhat chain.
+`npm run test:chain` runs the payments, moves, swaps and mints on a throwaway Hardhat chain.
 
 The faucet keys are created on first start and stay in `data/`, which git ignores. Don't send real money to them.
 

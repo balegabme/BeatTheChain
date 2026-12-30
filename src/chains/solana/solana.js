@@ -16,7 +16,7 @@ import {
   wrap,
 } from './programs.js';
 import { blockhash, listen, submit } from './confirm.js';
-import { maxTx } from '../util.js';
+import { BURST, txCount } from '../util.js';
 import { rpc } from '../rpc.js';
 import { SOL } from '../deployed.js';
 export { address, isAddress, isHash } from './address.js';
@@ -29,7 +29,8 @@ const FEE = 5000n; // lamports per signature
 const rentMin = async (chain) => BigInt(await rpc(chain.rpc, 'getMinimumBalanceForRentExemption', [0]));
 const tokenRent = async (chain) => BigInt(await rpc(chain.rpc, 'getMinimumBalanceForRentExemption', [165]));
 
-export async function quote(chain, _address, action = 'send', n = maxTx(chain)) {
+export async function quote(chain, _address, action = 'send') {
+  const n = txCount(chain);
   const fee = BigInt(chain.feeWei ?? 0);
   // The wallet must keep a small minimum balance while it is in use. It comes back with the leftovers.
   let network = BigInt(n + 2) * FEE + (await rentMin(chain));
@@ -41,6 +42,7 @@ export async function quote(chain, _address, action = 'send', n = maxTx(chain)) 
 
 const WRAP = 200_000n;
 const TRADE = 10_000n; // lamports
+const SALES = BigInt(Math.ceil(BURST / 2));
 
 /** The wallet's token balances: null means the account does not exist. */
 async function tokens(chain, me) {
@@ -58,8 +60,16 @@ export async function prepare(chain, key, q, mode, action = 'send') {
   const me = address(key);
   let make = (i) => [pay(me, me, BigInt(i + 1))]; // The amount differs each time, because identical transactions count as one.
   if (action !== 'send') {
-    const has = await tokens(chain, me);
-    const short = action === 'game' && (has.gold ?? 0n) < MOVE_COST * BigInt(q.n);
+    const [has, sol, gold] = await Promise.all([
+      tokens(chain, me),
+      amountOf(chain, SOL.solVault),
+      amountOf(chain, SOL.goldVault),
+    ]);
+    // Selling a little less than was bought keeps the wallet from running out.
+    const bought = (((gold * TRADE) / (sol + TRADE)) * 97n) / 100n;
+    // The swaps of a burst can arrive in any order, so the wallet needs GOLD for the most sales one can hold.
+    const need = action === 'game' ? MOVE_COST * BigInt(q.n) : bought * SALES;
+    const short = (has.gold ?? 0n) < need;
     const top = (has.sol ?? 0n) < WRAP / 2n;
     if (has.sol === null || has.gold === null || top || short) {
       mode.setup = await submit(
@@ -69,17 +79,14 @@ export async function prepare(chain, key, q, mode, action = 'send') {
           openToken(me, me, WSOL),
           openToken(me, me, SOL.gold),
           ...(top ? wrap(me, WRAP - (has.sol ?? 0n)) : []),
-          ...(short ? [trade(me, true, TRADE)] : []),
+          ...(short ? [trade(me, true, TRADE * SALES)] : []),
         ],
       );
     }
-    if (action === 'game') make = (i) => move(me, i);
-    else {
-      const [sol, gold] = await Promise.all([amountOf(chain, SOL.solVault), amountOf(chain, SOL.goldVault)]);
-      // Back and forth. Selling a little less than was bought keeps the wallet from running out.
-      const bought = (((gold * TRADE) / (sol + TRADE)) * 97n) / 100n;
-      make = (i) => [trade(me, i % 2 === 0, (i % 2 === 0 ? TRADE : bought) - BigInt(i))];
-    }
+    make =
+      action === 'game'
+        ? (i) => move(me, i)
+        : (i) => [trade(me, i % 2 === 0, (i % 2 === 0 ? TRADE : bought) - BigInt(i))]; // back and forth
   }
   mode.socket = listen(chain);
   await mode.socket.ready;

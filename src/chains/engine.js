@@ -1,22 +1,20 @@
-import { workOf } from './actions.js';
 import { describe } from './evm/describe.js';
 import * as evm from './evm/evm.js';
 import * as stellar from './stellar/stellar.js';
 import { HITS_RUN_MS, LAST_HIT_MS, LEDGER_MS, SEND_AT, START_AFTER, beat } from './stellar/ledger-beat.js';
 import { MAX_OPS } from './stellar/transaction.js';
 import * as svm from './solana/solana.js';
-import { RUN_MS, eachOf, median, paceOf, sleep, txCount } from './util.js';
+import { BURST, RUN_MS, median, packs, paceOf, sleep } from './util.js';
 export { LAST_HIT_MS, RUN_MS, median, sleep };
-/** How long a run lasts. Stellar closes a ledger every 5 seconds, so its packed payments get more time. */
-export const runMs = (action) => (action === 'hits' ? HITS_RUN_MS : RUN_MS);
+/** How long a run lasts. Stellar closes a ledger every 5 seconds, so a run there gets more time. */
+export const runMs = (chain) => (packs(chain) ? HITS_RUN_MS : RUN_MS);
 
 const kind = (chain) => (chain.svm ? svm : chain.xlm ? stellar : evm);
 export const addressOf = (chain, key) => kind(chain).address(key);
 export const isAddress = (chain, a) => kind(chain).isAddress(a);
 export const isHash = (chain, h) => kind(chain).isHash(h);
 export const balance = (chain, a) => kind(chain).balance(chain, a);
-export const quote = (chain, a, action = 'send') =>
-  kind(chain).quote(chain, a, workOf(action), txCount(chain, action));
+export const quote = (chain, a, action = 'send') => kind(chain).quote(chain, a, action);
 export const send = (chain, key, to, value, data) => kind(chain).send(chain, key, to, value, data);
 /** Solana and Stellar: a payment for the player's wallet to sign, as bytes. */
 export const draft = (chain, from, to, value) => kind(chain).draft(chain, from, to, value);
@@ -26,7 +24,7 @@ export async function verify(chain, hashes, action = 'send') {
   // The node that answers may be a few blocks behind.
   for (let i = 0; ; i++) {
     try {
-      return await kind(chain).verify(chain, hashes, workOf(action));
+      return await kind(chain).verify(chain, hashes, action);
     } catch (e) {
       if (i === 5) throw e;
       await sleep(1000);
@@ -41,33 +39,31 @@ export const blockMs = (chain) => kind(chain).blockMs(chain);
  * What one race shares between its transactions. prepare() makes it and each kind of chain fills in its part.
  * @typedef {object} Mode
  * @property {boolean} sync EVM: the server can answer with the receipt right away
- * @property {boolean} many several transactions go out at once
  * @property {string} [setup] hash of the transaction that readied the wallet
  * @property {{ready: Promise, on: Function, close: Function}} [socket] Solana: the open connection
- * @property {number} [closed] Stellar hits: when a ledger last closed, on the performance.now() clock
- * @property {(count: number) => object} [pack] Stellar hits: signs a transaction with this many payments
+ * @property {number} [closed] Stellar: when a ledger last closed, on the performance.now() clock
+ * @property {(count: number) => object} [pack] Stellar: signs a transaction with this many payments or other actions
  */
 
 /**
- * Signs everything first, so the clock only sees the network.
+ * Signs everything first, so the clock only sees the network. On Stellar the signing happens during the run.
  * Games, swaps and mints need one setup transaction per wallet. It is sent here, before the clock, and its hash is in `mode.setup`.
  */
 export async function prepare(chain, key, q, action = 'send') {
   /** @type {Mode} */
   const mode = { sync: true };
-  mode.many = eachOf(action) > 1;
-  const txs = await kind(chain).prepare(chain, key, q, mode, workOf(action));
-  return { mode, txs, each: eachOf(action), pace: paceOf(chain, action) };
+  const txs = await kind(chain).prepare(chain, key, q, mode, action);
+  return { mode, txs, pace: paceOf(chain) };
 }
 
 /** Closes the connection of a race that will not start, or has ended. */
 export const release = ({ mode }) => mode.socket?.close();
 
 /**
- * Sends `each` transactions at the same moment, waits until all are confirmed, and sends the next ones, but not
+ * Sends five transactions at the same moment, waits until all are confirmed, and sends the next ones, but not
  * sooner than `pace` ms after the last. `on.confirmed` is called once per block.
  */
-export async function race(chain, { txs, mode, each = 1, pace = 0 }, on = {}) {
+export async function race(chain, { txs, mode, pace = 0 }, on = {}) {
   const waits = [];
   const hashes = [];
   const start = performance.now();
@@ -88,10 +84,10 @@ export async function race(chain, { txs, mode, each = 1, pace = 0 }, on = {}) {
     on.confirmed?.(last - start, { hash, ms: last - sent, n: hashes.length, count: answers.length });
   }
 
-  for (let next = 0; next < txs.length && !error; next += each) {
+  for (let next = 0; next < txs.length && !error; next += BURST) {
     const sent = performance.now();
     if (sent - start >= RUN_MS) break;
-    const group = txs.slice(next, next + each);
+    const group = txs.slice(next, next + BURST);
     on.sent?.(sent - start, group.length);
     let block;
     let answers = [];
@@ -114,7 +110,7 @@ export async function race(chain, { txs, mode, each = 1, pace = 0 }, on = {}) {
 }
 
 /**
- * The race where the player's hits are the payload. `hits` holds the time of each hit since the start.
+ * The race on Stellar. Every hit is a payment, move, swap or mint. `hits` holds the time of each hit since the start.
  * One transaction per ledger, sent just before it closes, with every hit made since the last one.
  * `medianMs` is the median time from a hit to its confirmation.
  */
@@ -154,11 +150,11 @@ export async function chase(chain, { mode }, hits, on = {}) {
   }
   return { waits, hashes, landed, confirmed: inTime, medianMs: median(lags), error };
 }
-/** Starts listening for ledgers early, so a hits race can time its first transaction well. */
+/** Starts listening for ledgers early, so a Stellar run can time its first transaction well. */
 export const listen = (chain) => {
   if (chain.xlm) beat(chain, 6).catch(() => {});
 };
-/** The moment to start a hits race: half a second after a ledger closes, so that three more close during the run. */
+/** The moment to start a Stellar run: half a second after a ledger closes, so that three more close during the run. */
 export const startOf = ({ closed }, notBefore) =>
   closed + START_AFTER + Math.max(0, Math.ceil((notBefore - closed - START_AFTER) / LEDGER_MS)) * LEDGER_MS;
 

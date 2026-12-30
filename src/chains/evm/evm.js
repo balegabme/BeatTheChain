@@ -40,7 +40,7 @@ export async function prepare(chain, key, q, mode, action = 'send') {
   let nonce = await nonceOf(chain, account.address);
   if (q.setup) {
     const tx = await sign(nonce, q.setup, ARENA, JOIN);
-    await confirm(chain, tx, { sync: true });
+    await confirm(chain, tx, mode); // also finds out whether the node can answer with the receipt
     mode.setup = tx.hash;
     nonce++;
   }

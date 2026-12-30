@@ -20,7 +20,7 @@ const STEPS = [
   ],
   [
     'Send',
-    'Payments, game moves, swaps or mints go out for 10 seconds, one by one or five at once. Many payments on Stellar get 15.',
+    'Payments, game moves, swaps or mints go out five at once for 10 seconds. On Stellar they are packed into blocks for 15.',
     box(6, 10, 18, 6, RED) +
       box(36, 24, 18, 6, RED) +
       box(64, 13, 18, 6, RED) +
@@ -57,7 +57,7 @@ const QUESTIONS = [
   [
     'Which chains can do a real run?',
     () =>
-      `${names(false)}. For ${names(true)} we have no test coins yet. There you can simulate a run, or claim test coins above and pay with your own wallet.`,
+      `${names(false)}. For ${names(true)} we have no test coins yet. There you can simulate a run, or claim test coins and pay with your own wallet.`,
   ],
   [
     'Which wallets work?',

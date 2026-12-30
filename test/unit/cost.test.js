@@ -9,16 +9,16 @@ import { expected, sumOf, testCost } from '../../src/client/run/prices.js';
 const stellar = CHAINS.find((c) => c.xlm);
 const quote = { usual: { each: 100n, other: 100n }, fee: 1000n };
 
-test('a Stellar hits race fills exactly three ledgers', () => {
+test('a Stellar run fills exactly three ledgers', () => {
   const closes = [1, 2, 3, 4].map((n) => n * LEDGER_MS - START_AFTER);
-  assert.equal(closes.filter((t) => t < runMs('hits')).length, 3);
+  assert.equal(closes.filter((t) => t < runMs(stellar)).length, 3);
   const lastSend = 2 * LEDGER_MS + SEND_AT - START_AFTER;
   assert.ok(LAST_HIT_MS < lastSend);
-  assert.equal(expected(stellar, 'hits'), 83);
+  assert.equal(expected(stellar, 'send'), 83);
 });
 
 test('the cost of a run adds up and the rest comes back', () => {
-  const cost = testCost(stellar, 'hits', quote, 50_000n);
+  const cost = testCost(stellar, 'send', quote, 50_000n);
   assert.equal(sumOf(cost, 0), 1100n);
   assert.equal(sumOf(cost, 83), 9400n);
   const rows = costRows(cost, 83, { sum: 'Cost so far', back: 'Comes back' });

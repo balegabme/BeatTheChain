@@ -1,12 +1,12 @@
 // The start page: pick a chain and what to send, see the usual waits, and read how a run works.
 import { ACTIONS, actionOf, can, fits } from '../../chains/actions.js';
 import { txUrl } from '../../chains/list.js';
-import { eachOf } from '../../chains/util.js';
-import { bars, gap, likeFor, unmeasured, usualWaits } from '../parts/compare.js';
+import { BURST, packs } from '../../chains/util.js';
+import { bars, gap, unmeasured, usualWaits } from '../parts/compare.js';
 import { questionsList, stepsList } from './home-text.js';
 import { sampleBlock } from '../parts/block-view.js';
 import { costRows } from '../parts/cost-panel.js';
-import { faucetLink, faucetTile } from '../parts/faucet-link.js';
+import { faucetLink } from '../parts/faucet-link.js';
 import { showLeftovers } from '../parts/leftovers.js';
 import { nextFreeRuns } from '../run/free-run.js';
 import { ago, forget, mine } from '../run/my-runs.js';
@@ -20,7 +20,7 @@ import { $, app, show, title } from '../lib/ui.js';
 import { minutes, wait } from '../lib/words.js';
 
 const LAST = 'btc-last-pick';
-const pick = { chain: null, act: 'hits' };
+const pick = { chain: null, act: 'send' };
 let freeRuns = {}; // chain id -> milliseconds until the next free run
 const slug = (chain) => chain.name.toLowerCase().replace(/ /g, '-');
 
@@ -56,12 +56,6 @@ const page = () => `<div class="screen home">
   <section class="band edge split" id="inside"></section>
   <section class="band edge split"><div><h2 id="board-name"></h2><div id="board-fact"></div></div><div id="board"></div></section>
   <section class="band edge"><h2>How a run works</h2><ol class="how">${stepsList()}</ol></section>
-  <section class="band edge" id="faucets"><h2>Get test coins</h2>
-    <p class="small">They are free. Each link opens the faucet of that network in a new tab.</p>
-    <div class="taps">${chains
-      .filter((c) => c.claim)
-      .map(faucetTile)
-      .join('')}</div></section>
   <section class="band edge split asks"><h2>Questions</h2><div>${questionsList()}</div></section>
   <footer><b>Beat the chain</b><span>Test networks only</span><span>${chains.length} chains</span><span class="keys"><kbd>←</kbd> <kbd>→</kbd> change chain, <kbd>M</kbd> sound</span><button id="top">Back to top</button></footer>`;
 
@@ -107,7 +101,7 @@ function showStart(chain, act) {
   button('#go', next ? `Next in ${minutes(next)}` : 'One every hour', !ready);
   $('#go').classList.toggle('main', ready);
   $('#go').parentElement.hidden = !free;
-  const wallet = button('#wallet', real ? '' : 'Only for plain transfers here', !real);
+  const wallet = button('#wallet', real ? '' : 'Only for payments here', !real);
   if (real && chain.claim) wallet.nextElementSibling.innerHTML = faucetLink(chain);
   const sim = button('#sim', 'Demo wallet, no charge');
   sim.classList.toggle('main', !ready);
@@ -121,7 +115,7 @@ function showPicks(chain, act) {
   }
   for (const b of app.querySelectorAll('[data-id]')) {
     const c = chains.find((x) => x.id === Number(b.dataset.id));
-    const usual = [act, likeFor(act), 'send'].map((a) => stats(c.id, a).medianMs).find(Boolean);
+    const usual = [act, 'send'].map((a) => stats(c.id, a).medianMs).find(Boolean);
     b.setAttribute('aria-pressed', c === chain);
     b.lastChild.textContent = usual ? wait(usual) : `${wait(c.blockMs ?? c.beatMs ?? 1000)} blocks`;
   }
@@ -132,18 +126,15 @@ function showPicks(chain, act) {
     strip.scrollTo({ left: on.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
 }
 
-/** The bars compare single transfers, so the packed payments get their own line. */
-function packedNote(chain, act) {
-  const { medianMs } = stats(chain.id, act);
-  if (act !== 'hits' || !medianMs) return '';
-  return `<p>Many payments at once on ${chain.name} usually take <b>${wait(medianMs)}</b>, with the wait to be packed.</p>`;
-}
+/** Stellar's bar measures a little more than the others. */
+const packedNote = (rows) =>
+  rows.some((r) => packs(r.c)) ? '<p class="small">Stellar\'s time includes the wait to be packed.</p>' : '';
 
 function showBoard(chain, act) {
   const rows = usualWaits(act, chain);
-  $('#board-name').textContent = `The usual wait for one ${actionOf(likeFor(act)).one}`;
+  $('#board-name').textContent = `The usual wait for one ${actionOf(act).one}`;
   $('#board').innerHTML = bars(rows, true);
-  $('#board-fact').innerHTML = gap(rows) + packedNote(chain, act) + unmeasured(act);
+  $('#board-fact').innerHTML = gap(rows) + packedNote(rows) + unmeasured(act);
   for (const b of app.querySelectorAll('#board [data-chain]'))
     b.onclick = () => {
       choose(Number(b.dataset.chain));
@@ -151,17 +142,14 @@ function showBoard(chain, act) {
     };
 }
 
-/** The action that puts the most of the player's transactions into one block. */
-const fullest = (chain) => (chain.xlm ? 'hits' : 'burst');
-
 function draw() {
-  if (!fits(pick.chain, pick.act)) pick.act = fullest(pick.chain);
+  if (!fits(pick.chain, pick.act)) pick.act = 'send';
   const { chain, act } = pick;
   keep();
   $('h1').textContent = `How fast is ${chain.name}?`;
   stage.scene('home', {
-    packs: act === 'hits',
-    each: eachOf(act),
+    packs: packs(chain),
+    each: BURST,
     interval: rhythm(chain, act),
     reset: true,
   });
@@ -175,7 +163,6 @@ function draw() {
 
 function choose(id) {
   pick.chain = chains.find((c) => c.id === id);
-  if (pick.chain.xlm) pick.act = fullest(pick.chain);
   draw();
 }
 

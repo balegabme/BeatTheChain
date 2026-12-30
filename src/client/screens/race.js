@@ -1,7 +1,7 @@
 // The run itself, 10 or 15 seconds. Feeds payments into the race and passes its events on to the page, the picture and the sound.
 import { actionOf } from '../../chains/actions.js';
 import { LAST_HIT_MS, median, runMs, sleep } from '../../chains/engine.js';
-import { eachOf } from '../../chains/util.js';
+import { BURST, packs as packsOn } from '../../chains/util.js';
 import { sound } from '../sound/sound.js';
 import { FEED_MS } from '../run/prices.js';
 import { stage } from '../stage/stage.js';
@@ -12,7 +12,6 @@ import { inTurn, some, wait } from '../lib/words.js';
 
 const COUNTDOWN_MS = 800;
 const PRINT_MS = 240; // a number that changes ten times a second cannot be read
-const LOOSE = 'Your payments are waiting to be sent';
 
 const page = ({ packs, many, simulated, length }) => `<div class="pad screen">
   <div class="top"><p class="clock" aria-hidden="true"><b>0.0</b><small>s</small></p><aside class="cost" aria-label="Cost of this run"><dl></dl></aside></div>
@@ -78,11 +77,12 @@ function onInput(pad, hit) {
  */
 export async function play(chain, runner, act, { expect, interval, startAt, simulated = false, cost }) {
   const action = actionOf(act);
-  const packs = act === 'hits';
-  const length = runMs(act);
+  const packs = packsOn(chain);
+  const length = runMs(chain);
+  const loose = `Your ${action.many} are waiting to be sent`;
   const slow = packs || expect > 1500;
   const hits = []; // when each payment was made, in ms since the start
-  const counts = []; // payments per confirmed transaction
+  const counts = []; // payments, moves, swaps or mints per confirmed block
   const felt = []; // the wait shown for each of them, in ms
   let landed = 0;
   let sentAt = null; // set while a transaction is on its way
@@ -92,10 +92,10 @@ export async function play(chain, runner, act, { expect, interval, startAt, simu
   let feed;
   const now = () => performance.now() - start;
 
-  show(page({ packs, many: packs ? 'payments' : action.many, simulated, length }));
+  show(page({ packs, many: action.many, simulated, length }));
   const ready = performance.now() + COUNTDOWN_MS;
   const begin = startAt ? startAt(ready) : ready;
-  stage.scene('race', { packs, interval, each: eachOf(act), startsIn: begin - performance.now() });
+  stage.scene('race', { packs, interval, each: BURST, startsIn: begin - performance.now() });
   title(`Running on ${chain.name}`);
   const board = scoreboard(slow);
   const bill = $('.cost dl');
@@ -109,7 +109,7 @@ export async function play(chain, runner, act, { expect, interval, startAt, simu
     hits.push(now());
     stage.hit();
     sound.hit(hits.length);
-    if (sentAt === null && !counts.length) board.say(LOOSE);
+    if (sentAt === null && !counts.length) board.say(loose);
   };
 
   let fastest = Infinity;
@@ -120,7 +120,9 @@ export async function play(chain, runner, act, { expect, interval, startAt, simu
       flying = n;
       sentAt = packs ? median(hits.slice(landed, landed + n)) : t;
       $('.clock').classList.remove('done');
-      board.say(packs ? `${some(n, 'payment')} sent as one transaction` : 'Sent. Waiting for the chain');
+      board.say(
+        packs ? `${some(n, action.one, action.many)} sent as one transaction` : 'Sent. Waiting for the chain',
+      );
       stage.sent(n);
       sound.sent(n);
     },
@@ -136,23 +138,18 @@ export async function play(chain, runner, act, { expect, interval, startAt, simu
       board.set('#quick', wait(fastest));
       board.set('#slowest', wait(slowest));
       board.set('.tally b', String(landed));
-      if (!packs) board.set('.tally span', landed === 1 ? action.one : action.many);
+      board.set('.tally span', landed === 1 ? action.one : action.many);
       showCost();
       if (slow || t - printed > PRINT_MS) {
         board.time(ms, slow);
         printed = t;
       }
       board.say('Confirmed in a block');
-      board.sayLater(1500, () => packs && hits.length > landed && LOOSE);
+      board.sayLater(1500, () => packs && hits.length > landed && loose);
       stage.confirmed(n, ms);
       sound.confirmed(n);
       if (slow && sound.on && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(20);
-      if (tx)
-        toast(
-          chain,
-          tx.hash,
-          packs ? some(n, 'payment') : n > 1 ? some(n, action.one, action.many) : action.done,
-        );
+      if (tx) toast(chain, tx.hash, n > 1 ? some(n, action.one, action.many) : action.done);
     },
   };
 
@@ -181,7 +178,7 @@ export async function play(chain, runner, act, { expect, interval, startAt, simu
     start = performance.now();
     sound.go();
     stage.begin();
-    $('.say').textContent = packs ? LOOSE : inTurn(act);
+    $('.say').textContent = packs ? loose : inTurn(chain, act);
     $('.bar').style.animation = `run ${length}ms linear forwards`;
     if (packs) {
       hit();

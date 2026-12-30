@@ -62,7 +62,11 @@ function transactions({ chain, out, action, packs }) {
   const row = (name, ms, hash) =>
     `<li><span>${name}</span><span>${ms}</span>${link(chain, hash, short(hash))}</li>`;
   const list = out.hashes.map((hash, i) =>
-    row(packs ? some(out.counts[i], 'payment') : `${action.done} #${i + 1}`, wait(out.waits[i]), hash),
+    row(
+      packs ? some(out.counts[i], action.one, action.many) : `${action.done} #${i + 1}`,
+      wait(out.waits[i]),
+      hash,
+    ),
   );
   if (out.setup) list.unshift(row('Setup', '', out.setup));
   return `<details><summary>See your ${some(out.hashes.length, 'transaction')} on chain</summary><ol class="txs">${list.join('')}</ol></details>`;
@@ -94,7 +98,7 @@ export function page(run) {
   return `<div class="screen result">
     <div class="hero"><h1 class="clock done"><span class="sr">${what} in </span><b>${value}</b><small>${unit}</small></h1>
       <div class="beside"><p class="lead">${lead} ${waitFact(out.medianMs)} ${personal}</p>
-        <div class="row">${next}<button id="back">Other chain</button><button id="copy">Copy result</button><button id="save">${touch ? 'Share picture' : 'Save picture'}</button></div></div></div>
+        <div class="row">${next}<button id="back">Other chain</button><button id="save">${touch ? 'Share picture' : 'Save picture'}</button></div></div></div>
     ${out.error ? `<p class="err">Stopped early: ${esc(out.error)}</p>` : ''}
     <div class="lane" id="lane" tabindex="0" role="group" aria-label="Your run. Use the arrow keys to step through it"></div>
     <p class="hint">${hint(run)}</p>
@@ -103,7 +107,7 @@ export function page(run) {
     <section class="band money">${everyWait(run)}<div>${receipt(run)}
       <p class="small">${sim ? `On the main network this run would have cost ${usd(sim.cost, sim.prices)}, with the example fee.` : 'Test coins are free and worth nothing.'}</p>
       <p id="refund" class="small" role="status"></p></div></section>
-    <section class="band split"><div><h2>${packs ? 'The same payment elsewhere' : `One ${action.one} on every chain`}</h2>${versusAll.fact}
+    <section class="band split"><div><h2>${packs ? `The same ${action.one} elsewhere` : `One ${action.one} on every chain`}</h2>${versusAll.fact}
       <p class="small">Usual waits of earlier real runs, timed by the browser or script that made them.${packs ? ` The ${chain.name} time also counts the wait to be packed.` : ''}</p></div>
       <div><div id="cmp">${versusAll.chart}</div>${real ? transactions(run) : ''}</div></section></div>`;
 }

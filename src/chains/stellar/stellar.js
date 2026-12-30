@@ -2,7 +2,7 @@
 import { address, balance, childKey, state } from './account.js';
 import { BID, GOING_RATE, MAX_OPS, build, feeOf, submit, unsigned } from './transaction.js';
 import { LEDGER_MS, beat } from './ledger-beat.js';
-import { b64, maxTx, unb64 } from '../util.js';
+import { b64, unb64 } from '../util.js';
 import { rpc } from '../rpc.js';
 import { XLM } from '../deployed.js';
 import * as x from './xdr.js';
@@ -12,9 +12,11 @@ export { broadcast, confirm } from './transaction.js';
 const COIN = 10_000_000n; // stroops in one XLM
 const RESERVE = COIN / 2n; // locked per account entry, returned when the entry is removed
 const GOLD = { code: 'GOLD', issuer: XLM.arena };
-const TRADE = COIN;
+const TRADE = COIN / 100n;
 const ROOM = 1000n * COIN;
-const artistKey = (key) => childKey(key, 'artist'); // issues the NFTs of a mint run
+const LEDGERS = 4; // a run fills three, and one is to spare
+const artistKey = (key) => childKey(key, 'artist'); // issues the NFT of a mint run
+const nftOf = (key) => ({ code: 'BEAT1', issuer: address(artistKey(key)) });
 
 async function horizon(chain, path) {
   const res = await fetch(chain.horizon + path);
@@ -23,28 +25,25 @@ async function horizon(chain, path) {
   return res.json();
 }
 
-// Operations the network charges for: per action with its cleanup, and for the setup and the refund of a run.
-const CHARGED = { mint: [4n, 3n], swap: [1n, 4n], game: [1n, 2n] };
+// Operations the network charges for around a run: the setup, the cleanup and the refund.
+const AROUND = { send: 1n, game: 2n, swap: 4n, mint: 6n };
 
 /** Everything here but `usual` is an upper limit. What is not used comes back when the wallet closes. */
 export async function quote(chain, _address, action = 'send') {
-  const n = maxTx(chain);
+  const n = LEDGERS;
   const fee = BigInt(chain.feeWei ?? 0);
-  const count = BigInt(n);
-  const operations = { hits: count * BigInt(MAX_OPS), mint: count * 4n + 4n }[action] ?? count + 6n;
-  const locked = { game: RESERVE, swap: RESERVE + TRADE * 2n, mint: RESERVE * (count + 2n) }[action] ?? 0n;
+  const operations = BigInt(n * MAX_OPS) + AROUND[action];
+  // A swap back gets a little less than the swap before it paid, so a long run needs more than one trade in hand.
+  const locked = { game: RESERVE, swap: RESERVE + TRADE * 20n, mint: RESERVE * 3n }[action] ?? 0n;
   const network = RESERVE * 2n + locked + operations * BigInt(BID);
-  const [each, other] = CHARGED[action] ?? [1n, 1n];
-  const usual = { each: each * GOING_RATE, other: other * GOING_RATE };
+  const usual = { each: GOING_RATE, other: AROUND[action] * GOING_RATE };
   return { n, fee, usual, network, total: network + fee, enough: network + fee };
 }
 
-const nftOf = (issuer, i) => ({ code: `BEAT${i + 1}`, issuer });
-/** What the wallet holds besides XLM, read straight from the ledger: the monster, GOLD, and the NFTs from its own artist. */
+/** What the wallet holds besides XLM, read straight from the ledger: the monster, GOLD and its NFTs. */
 async function holdings(chain, key) {
   const me = x.account(address(key));
-  const issuer = address(artistKey(key));
-  const wanted = [GOLD, ...Array.from({ length: 150 }, (_, i) => nftOf(issuer, i))];
+  const wanted = [GOLD, nftOf(key)];
   const lines = wanted.map((a) => b64(x.concat(x.int(1), me, x.asset(a))));
   const monster = b64(x.concat(x.int(3), me, x.blob(x.text('monster'))));
   const { entries } = await rpc(chain.rpc, 'getLedgerEntries', { keys: [monster, ...lines] });
@@ -57,44 +56,40 @@ async function holdings(chain, key) {
   return { data: found.has(monster) ? ['monster'] : [], assets };
 }
 
-export async function prepare(chain, key, q, mode, action = 'send') {
+/** Gets the wallet ready. The transactions are signed during the run, because their size depends on the player. */
+export async function prepare(chain, key, _q, mode, action = 'send') {
   const me = address(key);
   const keys = [key];
-  let make = () => [payment(me, 1n)];
+  let make = () => payment(XLM.arena, 1n);
   if (action === 'game')
-    make = (i) => [x.setData('monster', `hit ${i + 1}: ${Math.max(0, 100 - 13 * (i + 1))} HP left`)()];
+    make = (i) => x.setData('monster', `hit ${i + 1}: ${Math.max(0, 100 - 13 * ((i % 8) + 1))} HP left`)();
   if (action === 'swap') {
     if (!(await holdings(chain, key)).assets.some((a) => a.code === GOLD.code))
       mode.setup = await submit(chain, keys, [x.trust(GOLD, ROOM)()]);
     // Back and forth. Selling a little less than was bought keeps the wallet from running out.
-    make = (i) => [i % 2 ? x.swap(GOLD, (TRADE * 95n) / 100n, me, null)() : x.swap(null, TRADE, me, GOLD)()];
+    make = (i) => (i % 2 ? x.swap(GOLD, (TRADE * 95n) / 100n, me, null)() : x.swap(null, TRADE, me, GOLD)());
   }
   if (action === 'mint') {
-    const artist = artistKey(key);
-    const issuer = address(artist);
-    const had = (await holdings(chain, key)).assets.filter((a) => a.issuer === issuer).length;
-    if (!(await state(chain, issuer)))
-      mode.setup = await submit(chain, keys, [x.createAccount(issuer, RESERVE * 2n)()]);
-    keys.push(artist);
-    // An NFT on Stellar is an asset with a supply of one.
-    make = (i) => {
-      const nft = nftOf(issuer, had + i);
-      return [x.trust(nft, 1n)(), payment(me, 1n, nft, issuer)];
-    };
+    // An NFT on Stellar is an asset of its own. This one is an edition: every mint issues one more copy.
+    const nft = nftOf(key);
+    const setup = [];
+    if (!(await state(chain, nft.issuer))) setup.push(x.createAccount(nft.issuer, RESERVE * 2n)());
+    if (!(await holdings(chain, key)).assets.some((a) => a.code === nft.code))
+      setup.push(x.trust(nft, ROOM)());
+    if (setup.length) mode.setup = await submit(chain, keys, setup);
+    keys.push(artistKey(key));
+    make = () => payment(me, 1n, nft, nft.issuer);
   }
   let { sequence } = await state(chain, me);
-  if (action === 'hits') {
-    // Each hit is a payment. The race packs the hits made since the last ledger into the next transaction.
-    mode.pack = (count) =>
-      build(
-        keys,
-        Array.from({ length: count }, () => payment(XLM.arena, 1n)),
-        ++sequence,
-      );
-    mode.closed = await beat(chain);
-    return [];
-  }
-  return Array.from({ length: q.n }, (_, i) => build(keys, make(i), sequence + BigInt(i) + 1n));
+  let made = 0;
+  mode.pack = (count) =>
+    build(
+      keys,
+      Array.from({ length: count }, () => make(made++)),
+      ++sequence,
+    );
+  mode.closed = await beat(chain);
+  return [];
 }
 const payment = (to, amount, a, source) => x.payment(to, amount, a)(source);
 
@@ -127,41 +122,28 @@ async function close(chain, key, to) {
     ...data.map((name) => x.setData(name, null)()),
     ...assets.flatMap((a) => [...(a.amount ? [payment(a.issuer, a.amount, a)] : []), x.trust(a, 0n)()]),
   ];
-  let paid = 0n;
-  while (cleanup.length > MAX_OPS - 2)
-    paid += await feeOf(chain, await submit(chain, [key], cleanup.splice(0, MAX_OPS - 2)));
   const operations = [...cleanup, ...(theirs ? [x.merge(me)(issuer)] : []), x.merge(to)()];
   const hash = await submit(chain, theirs ? [key, artist] : [key], operations);
-  return { sent: start - paid - (await feeOf(chain, hash)), hash };
+  return { sent: start - (await feeOf(chain, hash)), hash };
 }
-const KIND = {
-  send: ['payment'],
-  game: ['manage_data'],
-  swap: ['path_payment_strict_send'],
-  mint: ['change_trust', 'payment'],
-  hits: ['payment'],
+/** What every operation of a run has to be. */
+const RIGHT = {
+  send: (o) => o.type === 'payment' && o.to === XLM.arena,
+  game: (o) => o.type === 'manage_data',
+  swap: (o) => o.type === 'path_payment_strict_send',
+  mint: (o) => o.type === 'payment' && o.asset_issuer === o.from,
 };
+/** Returns how many payments, moves, swaps or mints the chain has counted. */
 export async function verify(chain, hashes, action = 'send') {
   const found = await Promise.all(
     hashes.map((h) => horizon(chain, `/transactions/${h}/operations?limit=${MAX_OPS}`)),
   );
   const lists = found.map((f) => f?._embedded.records ?? []);
-  const payer = lists[0][0]?.source_account;
+  const all = lists.flat();
   const right = (o) =>
-    o.transaction_successful &&
-    (action !== 'hits' || o.to === XLM.arena) &&
-    (action !== 'send' || o.to === o.from);
-  if (
-    lists.some(
-      (l) =>
-        !l.length ||
-        l[0].source_account !== payer ||
-        !l.every(right) ||
-        KIND[action].some((k) => !l.some((o) => o.type === k)),
-    )
-  )
-    throw new Error('Transactions not found');
-  return lists.reduce((n, l) => n + l.length, 0); // in a hits race this is the player's score, counted by the chain
+    o.transaction_successful && o.source_account === all[0].source_account && RIGHT[action](o);
+  if (lists.some((l) => !l.length) || !all.every(right)) throw new Error('Transactions not found');
+  return all.length;
 }
 
 export async function blockMs(chain) {

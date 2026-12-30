@@ -1,11 +1,12 @@
 // The page after a run: links the picture to the numbers, saves the run and sends the unused coins back.
 import { actionOf, can } from '../../chains/actions.js';
 import { txUrl } from '../../chains/list.js';
+import { packs } from '../../chains/util.js';
 import { esc, some, wait } from '../lib/words.js';
-import { coins, label, short } from '../lib/format.js';
+import { coins, short } from '../lib/format.js';
 import { clearToasts } from '../lib/toast.js';
 import { setBoard } from '../lib/state.js';
-import { $, copy, link, said, show, title, touch } from '../lib/ui.js';
+import { $, link, said, show, title, touch } from '../lib/ui.js';
 import { card, hand } from '../parts/card.js';
 import { ownBlocks, sampleBlock } from '../parts/block-view.js';
 import { tags } from '../parts/tag.js';
@@ -30,11 +31,8 @@ function linkPictures({ chain, out, action, packs, real }) {
   const about = (waits, txs) => ({
     html(i) {
       const [first, n] = txs(i);
-      const name = packs
-        ? some(out.counts[i], 'payment')
-        : n > 1
-          ? some(n, action.one, action.many)
-          : `#${first + 1}`;
+      const count = packs ? out.counts[i] : n;
+      const name = count > 1 || packs ? some(count, action.one, action.many) : `#${first + 1}`;
       return `<b>${wait(waits[i])}</b>${name}${real ? `<u>${short(out.hashes[first])}</u>` : ''}`;
     },
     href(i) {
@@ -78,12 +76,6 @@ function fadeOut(old) {
   setTimeout(() => old.remove(), 350);
 }
 
-async function copyResult(button, { chain, out, action, real }) {
-  const proof = real ? `. ${new URL(txUrl(chain, out.hashes[0]), location.href)}` : ' (simulated)';
-  const text = `${label(chain)}: my ${action.many} were confirmed in ${wait(out.medianMs)}${proof}\nTry it: ${location.origin}/${location.hash}`;
-  said(button, (await copy(text)) ? 'Copied' : 'Could not copy');
-}
-
 async function savePicture(button, { chain, act, action, out, packs, real, value, unit }) {
   const sent = some(out.waits.length, packs ? 'transaction' : action.one, packs ? undefined : action.many);
   const picture = await card({
@@ -92,7 +84,7 @@ async function savePicture(button, { chain, act, action, out, packs, real, value
     value,
     unit,
     waits: out.waits,
-    note: packs ? `${some(out.landed ?? out.confirmed, 'payment')} in ${sent}` : sent,
+    note: packs ? `${some(out.landed ?? out.confirmed, action.one, action.many)} in ${sent}` : sent,
     simulated: !real,
   });
   const chainName = chain.name.toLowerCase().replace(/ /g, '-');
@@ -168,7 +160,7 @@ export async function finish(chain, out, wallet, act, go, sim) {
     act,
     action: actionOf(act),
     out,
-    packs: act === 'hits',
+    packs: packs(chain),
     real,
     sim,
     value,
@@ -188,7 +180,6 @@ export async function finish(chain, out, wallet, act, go, sim) {
   $('#back').onclick = go.home;
   if (run.offerReal) $('#real').onclick = () => go.real(chain, act, 'free');
   else $('#again').onclick = () => (real ? go.real(chain, act, wallet.how) : go.sim(chain, act));
-  $('#copy').onclick = (e) => copyResult(e.target, run);
   $('#save').onclick = (e) => savePicture(e.target, run);
   if (!real) return;
   // A run that broke off leaves out its slowest transaction, so it would make the chain look faster.

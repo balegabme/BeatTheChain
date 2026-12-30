@@ -55,8 +55,8 @@ export function listen(chain) {
   };
 }
 
-const CHECK_MS = 700; // the socket is quicker, this is for the answers it misses
-const CHECK_MANY_MS = 2500; // the public node limits how often we may ask
+// The socket is quicker. This is for the answers it misses, and the public node limits how often we may ask.
+const CHECK_MS = 2500;
 
 /** Resolves to the slot when the network marks the transaction as "confirmed". */
 export async function confirm(chain, { raw, hash }, mode) {
@@ -80,18 +80,18 @@ export async function confirm(chain, { raw, hash }, mode) {
     lastError = e;
   });
   const deadline = performance.now() + GIVE_UP_MS;
-  for (let i = 1; !done && performance.now() < deadline; i++) {
+  while (!done && performance.now() < deadline) {
     await Promise.race([
       new Promise((r) => {
         wake = r;
       }),
-      sleep(mode.many ? CHECK_MANY_MS : CHECK_MS),
+      sleep(CHECK_MS),
     ]);
     if (done) break;
     try {
       const st = (await rpc(chain.rpc, 'getSignatureStatuses', [[hash]])).value[0];
       if (st && (st.err || st.confirmationStatus !== 'processed')) hit(st.err, st.slot);
-      else if (!st && (mode.many || i % 3 === 0))
+      else if (!st)
         await hand().catch((e) => {
           lastError = e;
         });

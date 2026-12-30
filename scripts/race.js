@@ -1,10 +1,11 @@
 // npm run race -- rise solana swap   funded races on real testnets, paid by the app faucet and refunded to it.
-// Without names it runs every chain the faucet can pay for. Actions: send (default), game, swap, mint, burst, and hits on Stellar.
-// --save also stores the result in the app running on port 4180.
+// Without names it runs every chain the faucet can pay for. Actions: send (default), game, swap, mint.
+// --save also stores the result in the running app, on port 4180 or the one in PORT.
 import { formatUnits } from 'viem';
 import { generatePrivateKey } from 'viem/accounts';
 import { actionOf, can } from '../src/chains/actions.js';
 import { CHAINS } from '../src/chains/list.js';
+import { packs } from '../src/chains/util.js';
 import { makeFaucet } from '../src/server/faucet.js';
 import {
   LAST_HIT_MS,
@@ -42,7 +43,7 @@ async function startRace(chain, ready) {
 }
 async function save(chain, out) {
   const { waits, hashes, medianMs } = out;
-  const r = await fetch('http://localhost:4180/api/results', {
+  const r = await fetch(`http://localhost:${process.env.PORT ?? 4180}/api/results`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ chainId: chain.id, action, waits, hashes, medianMs, taps: 0, script: true }),
@@ -54,10 +55,11 @@ async function save(chain, out) {
 function report(chain, out, cost, refunded) {
   const parts = [
     `${action} wait ${Math.round(out.medianMs)} ms`,
-    `${out.confirmed} confirmed in ${runMs(action) / 1000} s`,
+    `${out.confirmed} confirmed in ${runMs(chain) / 1000} s`,
     `cost ${formatUnits(cost, chain.decimals ?? 18)} ${chain.symbol}${refunded ? ', rest refunded' : ''}`,
   ];
-  if (out.landed) parts.push(`${out.landed} scripted hits in ${out.hashes.length} transactions`);
+  if (out.landed)
+    parts.push(`${out.landed} scripted ${actionOf(action).many} in ${out.hashes.length} transactions`);
   if (out.error) parts.push(`ERROR ${out.error}`);
   return parts.join(', ');
 }
@@ -73,7 +75,7 @@ async function runOn(chain) {
   const me = addressOf(chain, key);
   if (!direct) await faucet.drip(chain.id, me, 'script', action);
   const txs = await prepare(chain, key, await quote(chain, me, action), action);
-  const out = await (action === 'hits' ? startRace(chain, txs) : race(chain, txs));
+  const out = await (packs(chain) ? startRace(chain, txs) : race(chain, txs));
   if (!direct) await settle(chain, key, bank, true);
   if (out.hashes.length) await verify(chain, [out.hashes[0], out.hashes.at(-1)], action);
   if (store && !out.error) await save(chain, out);

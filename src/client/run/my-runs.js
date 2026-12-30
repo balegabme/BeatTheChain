@@ -1,7 +1,7 @@
 // The player's own real runs. They stay in this browser.
 import { clear, read, write } from '../lib/store.js';
 
-const KEY = 'btc-my-runs';
+const KEY = 'btc-runs';
 const KEPT = 40;
 export const mine = () => read(KEY) ?? [];
 export const remember = (run) => write(KEY, [run, ...mine()].slice(0, KEPT));

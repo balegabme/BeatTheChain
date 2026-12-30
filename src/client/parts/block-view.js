@@ -109,9 +109,7 @@ export function ownBlocks(el, chain, hashes) {
         }
       : block;
     drawWall(ownFigure, picture, {
-      title: added
-        ? `Main network ${count(main.number)}, yours added`
-        : `${chain.net} ${count(block.number)}`,
+      title: added ? `Main network ${count(main.number)} + yours` : `${chain.net} ${count(block.number)}`,
       cols: Math.min(60, Math.round(columns(units(picture.marks)) * 1.35)),
       noun,
       mine: isMine,

@@ -1,5 +1,6 @@
 // The markup of the funding screen.
 import { actionOf, needsSetup } from '../../chains/actions.js';
+import { packs } from '../../chains/util.js';
 import { faucetTile } from '../parts/faucet-link.js';
 import { coins } from '../lib/format.js';
 import { esc } from '../lib/words.js';
@@ -16,7 +17,7 @@ export const page = (chain, wallet, address, how) => `<div class="screen fund">
     <div class="row"><button class="main" id="free" hidden>Try again</button><button class="main" id="pay" hidden>Pay with wallet</button><button id="sim" hidden>Simulate instead</button><button id="back">Back</button></div></div></div>
   <p class="err" role="alert"></p>
   <div id="claim" hidden>
-    ${chain.claim ? `<div class="taps">${faucetTile(chain)}</div>` : ''}
+    ${chain.claim ? faucetTile(chain) : ''}
     <div><p>Claim some to your wallet, or send them to this run:</p>
     <p><code>${address}</code> <button data-copy>Copy address</button></p></div></div>
   <div class="lane"></div>
@@ -26,10 +27,9 @@ export const page = (chain, wallet, address, how) => `<div class="screen fund">
   </details></div>`;
 
 export function bill(chain, act, q) {
-  const enoughFor =
-    act === 'hits'
-      ? `enough for ${q.n} full ledgers`
-      : `up to ${q.n} ${actionOf(act).many}${needsSetup(act) ? ' and one setup' : ''}`;
+  const enoughFor = packs(chain)
+    ? `enough for ${q.n} full ledgers`
+    : `up to ${q.n} ${actionOf(act).many}${needsSetup(act) ? ' and one setup' : ''}`;
   const rows = [
     [`Network cost, ${enoughFor}`, roundUp(q.network)],
     ['Platform fee', q.fee],

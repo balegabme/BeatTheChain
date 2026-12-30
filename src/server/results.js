@@ -3,11 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ACTIONS, actionOf, can } from '../chains/actions.js';
 import { isHash, median, verify } from '../chains/engine.js';
+import { packs } from '../chains/util.js';
 
 const FIRST_RESULTS = path.join(import.meta.dirname, 'first-results.jsonl');
 const LONGEST_WAIT_MS = 70_000;
 const MOST_TRANSACTIONS = 200;
-const MOST_HIT_TRANSACTIONS = 12; // one per ledger, and a run sees three ledgers
+const MOST_PACKED = 12; // one per ledger, and a run sees three ledgers
 const RUNS_FOR_CURVE = 500;
 
 const readRows = (file) =>
@@ -32,9 +33,9 @@ export function wellFormed(run, chain) {
   if (!chain || !actionOf(run.action) || !can(chain, run.action)) return false;
   const { waits, hashes, taps, medianMs } = run;
   if (!Array.isArray(waits) || !Array.isArray(hashes)) return false;
-  const packed = run.action === 'hits';
+  const packed = packs(chain);
   if (!waits.length || waits.length !== hashes.length) return false;
-  if (waits.length > (packed ? MOST_HIT_TRANSACTIONS : MOST_TRANSACTIONS)) return false;
+  if (waits.length > (packed ? MOST_PACKED : MOST_TRANSACTIONS)) return false;
   if (!waits.every((ms) => Number.isFinite(ms) && ms > 0 && ms < LONGEST_WAIT_MS)) return false;
   if (!hashes.every((h) => isHash(chain, h)) || new Set(hashes).size !== hashes.length) return false;
   if (!Number.isInteger(taps) || taps < 0 || taps >= 1000) return false;
@@ -71,7 +72,7 @@ export function openResults(file, chains, { withFirst }) {
   }
 
   /**
-   * Stores a run after the chain has confirmed its transactions: all of them in a hits run, else the first, middle and last.
+   * Stores a run after the chain has confirmed its transactions: all of them on Stellar, else the first, middle and last.
    * The waits are what the browser reports.
    */
   async function save(run) {
@@ -81,11 +82,11 @@ export function openResults(file, chains, { withFirst }) {
     const [firstHash] = hashes;
     if (hashes.some((h) => seen.has(h))) throw new Error('Already saved');
     for (const h of hashes) seen.add(h); // before the first await, so sending it twice at once cannot store it twice
-    const packed = action === 'hits';
-    let payments;
+    const packed = packs(chain);
+    let counted;
     try {
       const sample = packed ? hashes : [...new Set([firstHash, hashes[hashes.length >> 1], hashes.at(-1)])];
-      payments = await verify(chain, sample, action);
+      counted = await verify(chain, sample, action);
     } catch (e) {
       for (const h of hashes) seen.delete(h);
       throw e;
@@ -96,7 +97,7 @@ export function openResults(file, chains, { withFirst }) {
       action,
       medianMs: packed ? run.medianMs : median(waits),
       count: waits.length,
-      taps: packed ? payments : run.taps,
+      taps: packed ? counted : run.taps,
       hashes,
       ...(run.script === true && { script: true }),
     };

@@ -34,7 +34,7 @@ function start({ interval, packs = false, each = 1 }) {
   tell('lane', { y: 300, h: 260, edge: 40 });
   tell('scene', { name: 'home', interval, packs, each, reset: true });
   play(0.5);
-  return { tell, play, drawn: canvas.drawn };
+  return { tell, play, show, drawn: canvas.drawn };
 }
 const traffic = (rate) => ({
   rate,
@@ -102,4 +102,30 @@ test('sent payments stay loose until the block closes', () => {
   tell('sent', { count: 20 });
   play(1.5);
   assert.ok(heights() > 5 && heights() >= before / 2, `${before} heights became ${heights()}`);
+});
+
+test('a page nobody looked at for a while shows the same blocks afterwards', () => {
+  const widths = [false, true].map((away) => {
+    const { tell, play, show, drawn } = start({ interval: 5000, packs: true });
+    tell('traffic', { data: traffic(60) });
+    tell('scene', { name: 'race', interval: 5000, packs: true, startsIn: 800 });
+    play(0.8);
+    tell('begin');
+    const links = [];
+    show.onPost((m) => links.push(m));
+    for (let i = 0; i < 3; i++) {
+      tell('hit');
+      tell('sent', { count: 1 });
+      if (away) show.catchUp(4);
+      else play(4);
+      tell('confirmed', { count: 1, ms: 4000 });
+    }
+    tell('scene', { name: 'result' });
+    play(2);
+    assert.ok(drawn.length);
+    return links.at(-1).blocks.map((b) => Math.round(b.w / 20));
+  });
+  assert.equal(widths[0].length, 3);
+  assert.ok(widths[0].every((w) => w > 0));
+  assert.deepEqual(widths[1], widths[0]);
 });

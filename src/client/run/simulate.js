@@ -1,33 +1,31 @@
 // A race in which nothing is sent. It has the rhythm of the real chain, with waits that vary a little.
-import { RUN_MS, median, runMs, sleep } from '../../chains/engine.js';
+import { RUN_MS, median, sleep } from '../../chains/engine.js';
+import { BURST } from '../../chains/util.js';
 
 const CLOSES_EARLY_MS = 500; // the clock starts half a second after a block
 const SENT_BEFORE_MS = 2000; // payments made later than this miss the block
 
-/** `each` transactions at once, then the next, at least `pace` ms apart. `step` is the usual wait. */
-export const simulate =
-  (step, { each = 1, pace = 0 } = {}) =>
-  async (on) => {
-    const waits = [];
-    const start = performance.now();
-    const now = () => performance.now() - start;
-    let confirmed = 0;
-    while (now() < RUN_MS) {
-      const sent = now();
-      on.sent(sent, each);
-      await sleep(step * (0.9 + Math.random() ** 2 * 0.35));
-      const done = now();
-      for (let i = 0; i < each; i++) waits.push(done - sent);
-      on.confirmed(done, null, each);
-      if (done <= RUN_MS) confirmed += each;
-      await sleep(Math.max(0, sent + pace - now()));
-    }
-    return { waits, hashes: [], confirmed, landed: waits.length, medianMs: median(waits) };
-  };
+/** Five transactions at once, then the next five, at least `pace` ms apart. `step` is the usual wait. */
+export const simulate = (step, pace) => async (on) => {
+  const waits = [];
+  const start = performance.now();
+  const now = () => performance.now() - start;
+  let confirmed = 0;
+  while (now() < RUN_MS) {
+    const sent = now();
+    on.sent(sent, BURST);
+    await sleep(step * (0.9 + Math.random() ** 2 * 0.35));
+    const done = now();
+    for (let i = 0; i < BURST; i++) waits.push(done - sent);
+    on.confirmed(done, null, BURST);
+    if (done <= RUN_MS) confirmed += BURST;
+    await sleep(Math.max(0, sent + pace - now()));
+  }
+  return { waits, hashes: [], confirmed, landed: waits.length, medianMs: median(waits) };
+};
 
-/** Payments packed into one transaction per block. `blockMs` is the time between blocks. */
-export const simulatePacked = (blockMs) => async (on, hits) => {
-  const length = runMs('hits');
+/** Everything made since the last block goes out as one transaction. `blockMs` is the time between blocks, `length` that of the run. */
+export const simulatePacked = (blockMs, length) => async (on, hits) => {
   const step = Math.max(blockMs, length / 3); // the third block must not close before the last payment is made
   const waits = [];
   const lags = [];

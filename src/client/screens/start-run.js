@@ -1,5 +1,6 @@
 // From a funded wallet to the result: sign the transactions, race, and show how it went.
 import { addressOf, balance, chase, prepare, quote, race, release, startOf } from '../../chains/engine.js';
+import { packs as packsOn } from '../../chains/util.js';
 import { play } from './race.js';
 import { finish } from './result.js';
 import { testCost } from '../run/prices.js';
@@ -11,7 +12,7 @@ import { esc } from '../lib/words.js';
 /** `retry(why)` opens the funding screen again. */
 export async function startRun(chain, wallet, act, go, retry) {
   const me = screen;
-  const packs = act === 'hits';
+  const packs = packsOn(chain);
   let txs;
   let funded;
   let cost;

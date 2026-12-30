@@ -58,11 +58,11 @@ test('a run needs matching waits and hashes, and each hash once', () => {
   assert.ok(!wellFormed({ ...goodRun, waits: [200] }, base));
   assert.ok(!wellFormed({ ...goodRun, waits: [200, -1] }, base));
   assert.ok(!wellFormed({ ...goodRun, hashes: [evmHash(1), evmHash(1)] }, base));
-  assert.ok(!wellFormed({ ...goodRun, action: 'hits' }, base), 'packed payments exist only on Stellar');
+  assert.ok(!wellFormed({ ...goodRun, action: 'hits' }, base), 'an action we do not have');
   assert.ok(!wellFormed(goodRun, undefined));
 });
 test('a packed run cannot claim a median below its shortest wait', () => {
-  const run = { action: 'hits', waits: [3000], hashes: ['a'.repeat(64)], taps: 40, medianMs: 5000 };
+  const run = { action: 'send', waits: [3000], hashes: ['a'.repeat(64)], taps: 40, medianMs: 5000 };
   assert.ok(wellFormed(run, stellar));
   assert.ok(!wellFormed({ ...run, medianMs: 2000 }, stellar));
 });

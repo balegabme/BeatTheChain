@@ -17,12 +17,13 @@
  * @property {string} [backup] second RPC, for when the first one limits us
  * @property {number} fastMs quickest confirmation we expect. Decides how many transactions a run must be able to pay for
  * @property {number} [pollMs] how often to ask for a receipt
+ * @property {number} [paceMs] the shortest time between two bursts, where the public node limits requests
  * @property {number} [beatMs] fixed time between blocks, where that is long enough to see
  * @property {number} [blockMs] usual time between blocks, for chains without saved runs
  * @property {number} [settleMs] pause before the refund. Monad limits wallets with a low balance for a few blocks
  * @property {number} [gasPad] gas limit in percent of the estimate. Monad charges for the limit, so it is tighter there
  * @property {string} [minWei] always fund at least this much, for chains whose price jumps around
- * @property {boolean} [bare] our contract is not deployed there, so real runs can only send coins
+ * @property {boolean} [bare] our contract is not deployed there, so real runs can only send payments
  * @property {string} [feeWei] platform fee, off when left out
  * @property {string} [feeTo] who gets it
  * @property {string} explorer where a transaction can be looked up
@@ -140,6 +141,7 @@ export const CHAINS = [
   {
     id: 900002,
     svm: true,
+    paceMs: 1500, // the public node allows about four sends a second
     name: 'Solana',
     net: 'devnet',
     symbol: 'SOL',
@@ -149,19 +151,20 @@ export const CHAINS = [
     explorer: 'https://explorer.solana.com/tx/',
     claim: 'https://faucet.solana.com',
   },
-  // Without test coins and our contract. A real run needs your own coins and can only send them. Remove `bare` after `npm run deploy`.
   {
     id: 1328,
-    bare: true,
     name: 'Sei',
     net: 'testnet',
     symbol: 'SEI',
-    rpc: 'https://evm-rpc-testnet.sei-apis.com',
+    rpc: 'https://evm-rpc-testnet.sei-apis.com', // about 150 requests in 10 seconds
+    pollMs: 120,
+    paceMs: 2000,
     fastMs: 400,
     blockMs: 420,
     explorer: 'https://testnet.seiscan.io/tx/',
     claim: 'https://docs.sei.io/learn/faucet',
   },
+  // Without test coins and our contract. A real run needs your own coins and can only send them. Remove `bare` after `npm run deploy`.
   {
     id: 43113,
     bare: true,
