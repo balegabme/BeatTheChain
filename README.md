@@ -2,9 +2,9 @@
 
 See how long a blockchain makes you wait. Pick a chain, press start, and your browser sends real transactions on its test network while you watch them land in blocks.
 
-[![A run on Stellar testnet](docs/run.jpg)](docs/demo.mp4)
+[![A run on Stellar testnet](docs/run.jpg)](https://cdn.jsdelivr.net/gh/balegabme/BeatTheChain@60c3321/docs/demo.mp4)
 
-[Watch the 45 second demo](docs/demo.mp4)
+[Watch the 45 second demo](https://cdn.jsdelivr.net/gh/balegabme/BeatTheChain@60c3321/docs/demo.mp4)
 
 ## Why
 
