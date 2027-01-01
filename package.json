@@ -1,7 +1,7 @@
 {
   "name": "beat-the-chain",
   "version": "1.0.0",
-  "description": "Measures how long a payment takes to be confirmed on 17 test networks",
+  "description": "Measures how long a payment takes to be confirmed on different test networks",
   "private": true,
   "license": "MIT",
   "type": "module",
